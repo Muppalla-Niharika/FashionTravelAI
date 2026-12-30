@@ -5,14 +5,14 @@
    read and change their own trips.
    ========================================================================== */
 (function () {
-  const ON = false; // the sign-in part shows only when the database is ready
+  let ON = false; // the sign-in part shows only when the server is awake and takes new accounts
   const URL_ = 'https://qqdecwtpazrzetxefidt.supabase.co', KEY = 'sb_publishable_kaDfrg96hyANytjCtPnwjg_cZoPbduv';
   const SESSION = 'ftai_account_v1', GONE = 'ftai_trips_gone_v1';
   const $ = (id) => document.getElementById(id);
   const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) || or; } catch (e) { return or; } };
   const write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private window */ } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  let me = ON ? read(SESSION, null) : null, renewing = null, syncing = null, making = false;
+  let me = read(SESSION, null), renewing = null, syncing = null, making = false;
 
   /* ---------- Talking to the server ---------- */
   async function call(path, { method = 'GET', body, token, prefer } = {}) {
@@ -86,11 +86,18 @@
       : '<p class="history-empty">No trips yet. A trip is saved here when its outfits are ready.</p>';
     $('history-clear').hidden = !trips.length;
     $('account-out').hidden = !ON || Boolean(me);
-    $('account-in').hidden = !ON || !me;
+    $('account-in').hidden = !me;
     if (me) $('account-email').textContent = me.email;
     $('history-note').textContent = me ? 'Saved in your account. Sign in on any phone or laptop to see it.' : 'Saved in this browser on this device.';
   }
-  function open() { paint(); $('history-modal').style.display = 'flex'; $('history-close').focus({ preventScroll: true }); if (me) sync().catch(e => note(say(e))); }
+  let asked = false;
+  async function lookForServer() {
+    if (ON || asked) return;
+    asked = true;
+    try { const s = await call('/auth/v1/settings'); ON = Boolean(s && s.external && s.external.email && s.mailer_autoconfirm && !s.disable_signup); } catch (e) { asked = false; }
+    paint();
+  }
+  function open() { paint(); lookForServer(); $('history-modal').style.display = 'flex'; $('history-close').focus({ preventScroll: true }); if (me) sync().catch(e => note(say(e))); }
   function close() { $('history-modal').style.display = 'none'; note(''); }
   const note = (text) => { $('account-msg').textContent = text || ''; };
   async function submit() {
