@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.bigdatacloud.net; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy | FashionTravelAI</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="css/variables.css?v=66">
+  <link rel="stylesheet" href="css/base.css?v=66">
+  <link rel="stylesheet" href="css/components.css?v=66">
+  <link rel="stylesheet" href="css/landing.css?v=66">
+  <style>
+    .privacy-main {
+      padding: 112px 0 64px;
+      background: #FAF7F2;
+      min-height: 80vh;
+    }
+    .privacy-card {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #FFFDF9;
+      border: 1px solid #E2D9CB;
+      border-radius: 22px;
+      padding: 2rem 2.25rem;
+    }
+    .privacy-card h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.9rem, 3.5vw, 2.6rem);
+      color: #1E241E;
+      margin-bottom: 0.75rem;
+    }
+    .privacy-card h2 {
+      font-family: var(--font-serif);
+      font-size: 1.35rem;
+      color: #1E241E;
+      margin-top: 1.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .privacy-card p, .privacy-card li {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: #534E46;
+    }
+    .privacy-card ul {
+      padding-left: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .privacy-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.85rem;
+      margin-top: 1.75rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #E2D9CB;
+    }
+    .privacy-status {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #4A5D45;
+    }
+  </style>
+</head>
+<body>
+  <header class="nav-header" id="navbar">
+    <div class="container container-hero nav-container">
+      <a href="index.html" class="brand-lockup" aria-label="FashionTravelAI Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4.4c0-1 .8-1.7 1.7-1.7.9 0 1.6.7 1.6 1.5 0 1-1.1 1.5-3.3 2.7" stroke="#FAF7F2" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4.2 14.5L12 8.2l7.8 6.3" stroke="#FAF7F2" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6.4 17.6a9.2 9.2 0 0 0 11.2 0" stroke="#D9E2D4" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="12" cy="14.5" r="1.35" fill="#FAF7F2"/>
+          </svg>
+        </span>
+        <span class="brand-text">FashionTravel<span class="brand-ai">AI</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-secondary btn-sm">Back to home</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="privacy-main">
+    <div class="container">
+      <article class="privacy-card">
+        <h1>Privacy policy</h1>
+        <p>Last updated 30 December 2026. FashionTravelAI has no accounts and no database of users. Your plans and photos stay in your own browser.</p>
+
+        <h2>What is saved on your device</h2>
+        <ul>
+          <li><strong>Your answers and trips:</strong> your model choices, place, dates, plans, styles, colours and packing ticks are saved in this browser, so they are still there after a refresh.</li>
+          <li><strong>Your clothing photos:</strong> small copies are saved in this browser. Your photos are read on your own device. They are never uploaded.</li>
+        </ul>
+
+        <h2>What leaves your device</h2>
+        <p>These services answer parts of the website. Like any website you open, they can see your internet address.</p>
+        <ul>
+          <li><strong>Place search:</strong> the place name you type goes to Photon by Komoot, or to Open-Meteo if Photon does not answer.</li>
+          <li><strong>Weather:</strong> the map position of your place and your dates go to Open-Meteo.</li>
+          <li><strong>Use my location:</strong> only if you tap that button and allow it, your position goes to BigDataCloud to find the name of the place, and to Open-Meteo for the weather.</li>
+          <li><strong>See on Google:</strong> only if you tap that link, Google opens in a new tab with the name, colour and price limit of that one piece.</li>
+          <li><strong>Clothes reader:</strong> the first time you add a photo, your browser downloads the reader from jsDelivr and Hugging Face. Your photo is not sent to them.</li>
+          <li><strong>Letters and fonts:</strong> these come from Google Fonts.</li>
+        </ul>
+
+        <h2>What we do not do</h2>
+        <p>We do not use advertising cookies or visitor tracking. We do not sell or share your data.</p>
+
+        <h2>How to delete your data</h2>
+        <p>Use the button below, or <strong>Delete my data</strong> on the home page. Clearing this site's data in your browser does the same.</p>
+
+        <div class="privacy-actions">
+          <button type="button" class="btn btn-primary" id="privacyDeleteBtn">Delete all my saved data</button>
+          <a href="index.html" class="btn btn-secondary">Return to FashionTravelAI</a>
+          <span class="privacy-status" id="privacyStatus" role="status" aria-live="polite"></span>
+        </div>
+        <p class="legal-links"><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a> <a href="index.html">Home</a></p>
+      </article>
+    </div>
+  </main>
+
+  <script src="js/privacy.js?v=66"></script>
+</body>
+</html>

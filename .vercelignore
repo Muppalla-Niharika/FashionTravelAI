@@ -1,0 +1,6 @@
+_backup_before_claude
+*.tar
+*.zip
+.env*
+*.md
+*.bat
