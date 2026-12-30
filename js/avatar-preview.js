@@ -1,838 +1,969 @@
-/**
- * FashionTravelAI — Integrated Personalized Fashion Avatar (Stage 6)
- * 
- * Parametric client-side SVG fashion croquis generator and interactive showcase:
- * 1. Visual proportions modulated by height, clothing size, fit preference, gender, and optional measurements.
- * 2. Skin tone customizer with 7 luxury foundation tones (Fair Alabaster to Rich Espresso & Atelier Noir).
- * 3. Live Profile Avatar in Step 01 with real-time updates as user tweaks profile parameters.
- * 4. Day-by-Day Itinerary Integrated Avatar beside each recommended outfit wearing the actual items and colors.
- * 5. Visual Weather + Clothing AI Feedback states (Too warm, Rain expected, Cold conditions, Weather-ready).
- * 6. Interactive full-screen atelier modal with multi-day switcher and drape toggles.
- */
+/* ==========================================================================
+   FashionTravelAI: the travel model
+   One photo-real person per role, pictured in the same pose in every garment.
+   Each garment, hairstyle, hat and shoe is its own picture layer, so any mix can
+   be worn in any colour. Body build, proportions, leg length and
+   height reshape the whole figure together, so clothes always follow the body.
+   ========================================================================== */
 
 (function () {
   'use strict';
 
-  // Luxury Skin Tone Palette with base, highlight, and shadow stops
-  const SKIN_TONES = {
-    fair: { name: 'Fair Alabaster', highlight: '#FDF0E7', base: '#F7D8C5', shadow: '#E3BC9E' },
-    light: { name: 'Warm Ivory', highlight: '#F7E1D2', base: '#ECC0A4', shadow: '#D19E7E' },
-    medium: { name: 'Golden Tan', highlight: '#E7C6A5', base: '#D4A373', shadow: '#B57E4E' },
-    bronze: { name: 'Warm Bronze', highlight: '#CCA07A', base: '#B67F52', shadow: '#935F36' },
-    chestnut: { name: 'Chestnut', highlight: '#A26A42', base: '#8D5524', shadow: '#6A3D18' },
-    espresso: { name: 'Rich Espresso', highlight: '#663925', base: '#472917', shadow: '#2F140A' },
-    atelier: { name: 'Atelier Noir', highlight: '#3A404D', base: '#262B35', shadow: '#181B22' }
+  const W = 810, H = 1080, K = 1.5;                 // working picture
+  const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
+  const ASSET_VER = '66';
+  const CX = 269.5 * K;
+
+  const SKIN_SHADES = [
+    { key: 'fair',     rgb: [240, 208, 188] },
+    { key: 'light',    rgb: [228, 188, 162] },
+    { key: 'medium',   rgb: [208, 163, 130] },
+    { key: 'tan',      rgb: [184, 136, 102] },
+    { key: 'bronze',   rgb: [156, 108, 77] },
+    { key: 'chestnut', rgb: [124, 82, 57] },
+    { key: 'espresso', rgb: [98, 63, 45] },
+    { key: 'deep',     rgb: [76, 50, 38] }
+  ];
+
+  const GARMENT_COLOR_RGB = {
+    red: [178, 40, 42], maroon: [104, 30, 46], burgundy: [104, 30, 46], pink: [222, 152, 172],
+    orange: [208, 108, 48], yellow: [224, 184, 84], green: [50, 108, 76], olive: [98, 108, 70],
+    blue: [58, 108, 168], navy: [36, 50, 80], sky_blue: [146, 192, 222], purple: [106, 72, 134],
+    lavender: [184, 168, 212], brown: [112, 78, 54], beige: [214, 198, 174], white: [240, 239, 236],
+    cream: [238, 231, 216], black: [40, 41, 45], grey: [140, 143, 148], gray: [140, 143, 148],
+    gold: [200, 164, 84], terracotta: [178, 86, 52], ivory: [240, 234, 222], camel: [186, 144, 98],
+    charcoal: [66, 70, 77], denim: [70, 96, 134], tan: [180, 134, 92]
   };
 
-  // Palette color definitions with base, highlight, and shadow stops for realistic vector drape
-  const PALETTE_GRADIENTS = {
-    champagne: { base: '#D4AF37', highlight: '#F5E6B8', shadow: '#96781E' },
-    ivory: { base: '#F4EFE6', highlight: '#FFFFFF', shadow: '#DDD5C7' },
-    white: { base: '#F8FAFC', highlight: '#FFFFFF', shadow: '#CBD5E1' },
-    onyx: { base: '#1E2024', highlight: '#3A3F47', shadow: '#0B0C0E' },
-    black: { base: '#181A1D', highlight: '#33373E', shadow: '#090A0C' },
-    navy: { base: '#1E293B', highlight: '#3B4F6E', shadow: '#0F172A' },
-    slate: { base: '#5D6E82', highlight: '#8496AC', shadow: '#414E5E' },
-    olive: { base: '#4E5A42', highlight: '#6F7F5E', shadow: '#353D2D' },
-    camel: { base: '#B88B57', highlight: '#D4AA77', shadow: '#8B6437' },
-    beige: { base: '#D8C6AC', highlight: '#EDE2D0', shadow: '#B5A083' },
-    terracotta: { base: '#B85E43', highlight: '#D67B60', shadow: '#8C4029' },
-    burgundy: { base: '#5E1E2B', highlight: '#802E3F', shadow: '#3E0F19' },
-    forest: { base: '#23442A', highlight: '#376842', shadow: '#152C1B' },
-    rose: { base: '#BF7D86', highlight: '#D89FA7', shadow: '#985B64' },
-    skyblue: { base: '#6B9BC2', highlight: '#95BDDD', shadow: '#4C7699' },
-    sky_blue: { base: '#6B9BC2', highlight: '#95BDDD', shadow: '#4C7699' },
-    lavender: { base: '#8F82A8', highlight: '#B0A5C6', shadow: '#6A5E82' },
-    chocolate: { base: '#4E3626', highlight: '#6F503A', shadow: '#332115' },
-    denim: { base: '#2F4866', highlight: '#486890', shadow: '#1E3045' },
-    charcoal: { base: '#363B42', highlight: '#525964', shadow: '#22252A' }
+  const HAIR_COLOR_RGB = {
+    black: [27, 24, 24], dark_brown: [56, 38, 29], light_brown: [118, 82, 55],
+    blonde: [196, 158, 102], red: [142, 62, 36], grey: [150, 151, 154]
   };
 
-  // Human-readable labels for colors
-  const COLOR_NAMES = {
-    champagne: 'Champagne Gold',
-    ivory: 'Ivory / Cream',
-    white: 'Crisp White',
-    onyx: 'Onyx Black',
-    black: 'Midnight Black',
-    navy: 'Deep Navy',
-    slate: 'Slate Grey',
-    olive: 'Olive / Forest',
-    camel: 'Warm Camel',
-    beige: 'Airy Sand Beige',
-    terracotta: 'Terracotta Rust',
-    burgundy: 'Burgundy Wine',
-    forest: 'Forest Green',
-    rose: 'Dusty Rose',
-    skyblue: 'Sky Blue',
-    sky_blue: 'Sky Blue',
-    lavender: 'Soft Lilac',
-    chocolate: 'Espresso Brown',
-    denim: 'Raw Indigo Denim',
-    charcoal: 'Charcoal Wool'
+  const SAMPLE_OUTFITS_BY_ROLE = {
+    woman: [
+      { id: 'w_knit', label: 'Cardigan and skirt', topSlot: 'cardigan', topColor: 'maroon', botSlot: 'skirt', botColor: 'black', shoeSlot: 'heels', shoeColor: 'black' },
+      { id: 'w_dress', label: 'Midi dress', fullSlot: 'dress', fullColor: [122, 138, 104], shoeSlot: 'heels' },
+      { id: 'w_blazer', label: 'Blazer and trousers', outerSlot: 'blazer', outerColor: 'charcoal', topSlot: 'shirt', topColor: 'white', botSlot: 'trousers', botColor: 'charcoal', shoeSlot: 'heels', shoeColor: 'black' },
+      { id: 'w_lehenga', label: 'Lehenga', fullSlot: 'lehenga', fullColor: 'maroon', fullColor2: 'gold' },
+      { id: 'w_saree', label: 'Saree', fullSlot: 'saree', fullColor: 'terracotta', shoeSlot: 'sandals' },
+      { id: 'w_coat', label: 'Winter coat', outerSlot: 'coat', outerColor: 'camel', topSlot: 'sweater', topColor: 'cream', botSlot: 'trousers', botColor: 'brown', shoeSlot: 'boots' }
+    ],
+    man: [
+      { id: 'm_everyday', label: 'T-shirt and jeans', teeColor: 'white', botSlot: 'jeans', botColor: 'denim', shoeSlot: 'sneakers' },
+      { id: 'm_smart', label: 'Shirt and chinos', topSlot: 'shirt', topColor: 'sky_blue', botSlot: 'trousers', botColor: 'beige', shoeSlot: 'loafers' },
+      { id: 'm_work', label: 'Blazer', outerSlot: 'blazer', outerColor: 'navy', topSlot: 'shirt', topColor: 'white', botSlot: 'trousers', botColor: 'grey', shoeSlot: 'loafers' },
+      { id: 'm_kurta', label: 'Kurta', fullSlot: 'kurta_set', fullColor: 'cream', shoeSlot: 'sandals' },
+      { id: 'm_rain', label: 'Rain jacket', outerSlot: 'waterproof_jacket', outerColor: [142, 160, 138], shoeColor: [52, 70, 56], botSlot: 'trousers', botColor: 'charcoal', shoeSlot: 'rainboots' },
+      { id: 'm_winter', label: 'Winter coat', outerSlot: 'coat_men', outerColor: 'camel', topSlot: 'sweater', topColor: 'navy', botSlot: 'trousers', botColor: 'charcoal', shoeSlot: 'boots' }
+    ]
   };
 
-  let currentPreviewDay = 1;
-  let activeFitOverride = null;
+  const pixelCache = new Map();
+  let activeSampleOutfit = null;
+  let activeTrayRole = null;
+  let renderSeq = 0;
 
-  /**
-   * Helper to escape HTML characters safely
-   */
-  function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
-
-  /**
-   * Retrieve skin tone palette or graceful default
-   */
-  function getSkinTone(key) {
-    const k = (key || 'medium').toLowerCase();
-    return SKIN_TONES[k] || SKIN_TONES.medium;
-  }
-
-  /**
-   * Retrieve color gradients or graceful neutral fallback
-   */
-  function getColorGradient(colorKey) {
-    const key = (colorKey || 'navy').toLowerCase().replace(/\s+/g, '_');
-    return PALETTE_GRADIENTS[key] || PALETTE_GRADIENTS.navy;
-  }
-
-  /**
-   * Calculate avatar parametric proportions based on height, size, and fit preference
-   */
-  function calculateProportions(state, fitOverride) {
-    // 1. Height Scale (standard reference = 168 cm / 5'6")
-    let heightCm = 168;
-    if (state && state.height) {
-      if (typeof state.height === 'number') {
-        heightCm = state.height;
-      } else if (state.height.value) {
-        heightCm = state.height.unit === 'in' 
-          ? Math.round(state.height.value * 2.54) 
-          : Number(state.height.value);
-      }
-    }
-    // Bounded vertical stretch: 0.92 (approx 152cm) to 1.08 (approx 192cm)
-    const scaleY = Math.min(1.08, Math.max(0.92, heightCm / 168));
-
-    // 2. Size Horizontal Volume (Torso, waist, hip width)
-    const size = (state && state.clothingSize ? state.clothingSize : 'M').toUpperCase();
-    const sizeScaleMap = {
-      'XS': 0.93,
-      'S': 0.96,
-      'M': 1.00,
-      'L': 1.06,
-      'XL': 1.12,
-      'XXL': 1.18,
-      '3XL': 1.22,
-      '4XL+': 1.26,
-      'CUSTOM': 1.00,
-      'NONE': 1.00
-    };
-    let scaleX = sizeScaleMap[size] || 1.00;
-
-    // 3. Optional Measurements refinement (if provided)
-    if (state && state.optionalMeasurements) {
-      const { chest, waist, hips } = state.optionalMeasurements;
-      if (waist && Number(waist) > 0) {
-        const wVal = Number(waist);
-        if (wVal > 85) scaleX = Math.max(scaleX, 1.05);
-        else if (wVal < 68) scaleX = Math.min(scaleX, 0.96);
-      }
-    }
-
-    // 4. Fit Preference modifier
-    const fit = fitOverride || (state && state.fitPreference) || 'regular';
-    let fitEaseOffset = 0;
-    if (fit === 'fitted') fitEaseOffset = -3;
-    else if (fit === 'regular') fitEaseOffset = 0;
-    else if (fit === 'relaxed') fitEaseOffset = 5;
-    else if (fit === 'oversized') fitEaseOffset = 11;
-    else if (fit === 'flowing') fitEaseOffset = 8;
-    else if (fit === 'none') fitEaseOffset = 0;
-
-    // 5. Gender Profile
-    const gender = ((state && (state.genderProfile || state.who)) || 'women').toLowerCase();
-
-    // 6. Skin Tone
-    const skinToneKey = (state && state.skinTone) || 'medium';
-    let skinTone = getSkinTone(skinToneKey);
-    if (state && state.customSkinTone && state.skinToneSource === 'camera') {
-      skinTone = state.customSkinTone;
-    }
-
-    // 7. Face Shape (Stage 6)
-    const faceShape = (state && state.faceShape) || 'oval';
-
-    return {
-      scaleY,
-      scaleX,
-      fitEaseOffset,
-      fit,
-      gender,
-      heightCm,
-      size,
-      skinToneKey,
-      skinTone,
-      faceShape
-    };
-  }
-
-  /**
-   * Generate SVG markup for the personalized fashion croquis and garments.
-   * Options:
-   *  - idPrefix: string (prevents SVG <defs> collisions across multiple cards)
-   *  - isFoundation: boolean (renders chic base atelier underwear/tank for Step 01)
-   *  - isInline: boolean (compact mode for day cards)
-   */
-  function generateAvatarSvg(dayOutfit, state, fitOverride, options = {}) {
-    const idPrefix = options.idPrefix || 'av-';
-    const isFoundation = !!options.isFoundation;
-    const isInline = !!options.isInline;
-    const props = calculateProportions(state, fitOverride);
-    const skin = props.skinTone;
-
-    // Garment pieces (or foundation placeholders)
-    const top = (!isFoundation && dayOutfit && dayOutfit.top) ? dayOutfit.top : { name: 'Atelier Ribbed Knit', color: 'onyx' };
-    const bottom = (!isFoundation && dayOutfit && dayOutfit.bottom) ? dayOutfit.bottom : { name: 'Foundation Tailored Pants', color: 'charcoal' };
-    const outer = (!isFoundation && dayOutfit && dayOutfit.outerwear) ? dayOutfit.outerwear : null;
-    const footwear = (!isFoundation && dayOutfit && dayOutfit.footwear) ? dayOutfit.footwear : { name: 'Atelier Studio Slides', color: 'black' };
-    const accessory = (!isFoundation && dayOutfit && dayOutfit.accessory) ? dayOutfit.accessory : null;
-
-    const topGrad = getColorGradient(top.color || 'ivory');
-    const botGrad = getColorGradient(bottom.color || 'navy');
-    const outerGrad = outer ? getColorGradient(outer.color || 'camel') : null;
-    const footGrad = getColorGradient(footwear.color || 'white');
-    const accGrad = accessory ? getColorGradient(accessory.color || 'champagne') : null;
-
-    // Dynamic width variables based on scaleX & fitEaseOffset
-    const isMen = props.gender === 'men';
-    const shoulderWidth = (isMen ? 56 : 46) * props.scaleX + (props.fitEaseOffset * 0.4);
-    const waistWidth = (isMen ? 38 : 31) * props.scaleX + props.fitEaseOffset;
-    const hipWidth = (isMen ? 42 : 44) * props.scaleX + props.fitEaseOffset;
-    const legWidth = (isMen ? 15 : 13) * props.scaleX + (props.fitEaseOffset * 0.6);
-
-    const cx = 160; // Center X of croquis
-    const headY = 48;
-    const shoulderY = 94;
-
-    // Face Shape head contour dimensions
-    let headRx = 12.5;
-    let headRy = 20;
-    let jawContourHtml = '';
-    const faceShape = props.faceShape || 'oval';
-
-    if (faceShape === 'round') {
-      headRx = 17;
-      headRy = 16;
-      jawContourHtml = `<path d="M${cx - 14} ${headY + 10} Q${cx} ${headY + 16.5} ${cx + 14} ${headY + 10}" fill="none" stroke="rgba(230, 200, 148, 0.35)" stroke-width="1.2" stroke-linecap="round" />`;
-    } else if (faceShape === 'square') {
-      headRx = 15.5;
-      headRy = 17.5;
-      jawContourHtml = `<path d="M${cx - 13} ${headY + 11} L${cx - 11} ${headY + 17.5} L${cx + 11} ${headY + 17.5} L${cx + 13} ${headY + 11}" fill="none" stroke="rgba(230, 200, 148, 0.4)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" />`;
-    } else if (faceShape === 'heart') {
-      headRx = 15.5;
-      headRy = 18.5;
-      jawContourHtml = `<path d="M${cx - 12} ${headY + 9} Q${cx} ${headY + 21} ${cx + 12} ${headY + 9}" fill="none" stroke="rgba(230, 200, 148, 0.35)" stroke-width="1.2" stroke-linecap="round" />`;
-    } else if (faceShape === 'oblong' || faceShape === 'long') {
-      headRx = 11;
-      headRy = 23;
-      jawContourHtml = `<path d="M${cx - 9} ${headY + 14} Q${cx} ${headY + 23} ${cx + 9} ${headY + 14}" fill="none" stroke="rgba(230, 200, 148, 0.35)" stroke-width="1.2" stroke-linecap="round" />`;
-    } else {
-      // Default: Oval (graceful, slender, tapered)
-      headRx = 12.5;
-      headRy = 20;
-      jawContourHtml = `<path d="M${cx - 10} ${headY + 10} Q${cx} ${headY + 20} ${cx + 10} ${headY + 10}" fill="none" stroke="rgba(230, 200, 148, 0.35)" stroke-width="1" stroke-linecap="round" />`;
-    }
-    const bustY = 132;
-    const waistY = 186;
-    const hipY = 236;
-    const kneeY = 360 * props.scaleY;
-    const ankleY = 490 * props.scaleY;
-    const footY = 530 * props.scaleY;
-
-    // Top Garment Category Detection
-    const topName = (top.name || '').toLowerCase();
-    const isButtonDown = !isFoundation && (topName.includes('shirt') || topName.includes('button') || topName.includes('oxford'));
-    const isKnit = isFoundation || topName.includes('knit') || topName.includes('sweater') || topName.includes('crewneck');
-    const isSleeveless = isFoundation || topName.includes('resort') || topName.includes('tank') || (topName.includes('top') && !topName.includes('tee'));
-
-    // Bottom Garment Category Detection
-    const botName = (bottom.name || '').toLowerCase();
-    const isShorts = !isFoundation && (botName.includes('short') || botName.includes('culotte'));
-    const isSkirt = !isFoundation && (botName.includes('skirt') || botName.includes('dress'));
-
-    // Outerwear Category Detection
-    const outerName = outer ? (outer.name || '').toLowerCase() : '';
-    const isTrench = outer ? (outerName.includes('trench') || outerName.includes('mac') || outerName.includes('coat')) : false;
-
-    return `
-      <svg class="avatar-croquis-svg ${isInline ? 'avatar-inline-svg' : ''}" viewBox="0 0 320 580" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Personalized Fashion Avatar">
-        <defs>
-          <!-- Pedestal Radial Glow -->
-          <radialGradient id="${idPrefix}pedestalGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="rgba(230, 200, 148, 0.35)" />
-            <stop offset="50%" stop-color="rgba(230, 200, 148, 0.12)" />
-            <stop offset="100%" stop-color="rgba(10, 12, 16, 0)" />
-          </radialGradient>
-
-          <!-- Mannequin / Skin Tone Gradient -->
-          <linearGradient id="${idPrefix}skinTone" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${skin.highlight}" />
-            <stop offset="55%" stop-color="${skin.base}" />
-            <stop offset="100%" stop-color="${skin.shadow}" />
-          </linearGradient>
-
-          <!-- Top Fabric Gradient -->
-          <linearGradient id="${idPrefix}topFabricGrad" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="${topGrad.highlight}" />
-            <stop offset="50%" stop-color="${topGrad.base}" />
-            <stop offset="100%" stop-color="${topGrad.shadow}" />
-          </linearGradient>
-
-          <!-- Bottom Fabric Gradient -->
-          <linearGradient id="${idPrefix}botFabricGrad" x1="10%" y1="0%" x2="90%" y2="100%">
-            <stop offset="0%" stop-color="${botGrad.highlight}" />
-            <stop offset="55%" stop-color="${botGrad.base}" />
-            <stop offset="100%" stop-color="${botGrad.shadow}" />
-          </linearGradient>
-
-          <!-- Outerwear Fabric Gradient -->
-          ${outerGrad ? `
-          <linearGradient id="${idPrefix}outerFabricGrad" x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stop-color="${outerGrad.highlight}" />
-            <stop offset="50%" stop-color="${outerGrad.base}" />
-            <stop offset="100%" stop-color="${outerGrad.shadow}" />
-          </linearGradient>` : ''}
-
-          <!-- Footwear Gradient -->
-          <linearGradient id="${idPrefix}footFabricGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${footGrad.highlight}" />
-            <stop offset="60%" stop-color="${footGrad.base}" />
-            <stop offset="100%" stop-color="${footGrad.shadow}" />
-          </linearGradient>
-
-          <!-- Accessory Gradient -->
-          ${accGrad ? `
-          <linearGradient id="${idPrefix}accFabricGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${accGrad.highlight}" />
-            <stop offset="60%" stop-color="${accGrad.base}" />
-            <stop offset="100%" stop-color="${accGrad.shadow}" />
-          </linearGradient>` : ''}
-
-          <!-- Subtle Gold Wireframe Stroke -->
-          <linearGradient id="${idPrefix}goldWire" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="rgba(230, 200, 148, 0.7)" />
-            <stop offset="100%" stop-color="rgba(230, 200, 148, 0.2)" />
-          </linearGradient>
-        </defs>
-
-        <!-- 1. Ambient Circular Marble/Glass Pedestal -->
-        <ellipse cx="${cx}" cy="${footY + 24}" rx="92" ry="18" fill="url(#${idPrefix}pedestalGlow)" />
-        <ellipse cx="${cx}" cy="${footY + 24}" rx="68" ry="12" fill="none" stroke="rgba(230, 200, 148, 0.3)" stroke-width="1.2" stroke-dasharray="3 3" />
-        <ellipse cx="${cx}" cy="${footY + 24}" rx="46" ry="8" fill="rgba(255, 255, 255, 0.04)" />
-
-        <!-- 2. Stylized Mannequin Anatomy (Silhouette Layer with dynamic skin tone) -->
-        <g class="avatar-anatomy-layer" opacity="0.96">
-          <!-- Stylized Head & Hair Contours (Face Shape geometry) -->
-          <ellipse cx="${cx}" cy="${headY}" rx="${headRx}" ry="${headRy}" fill="url(#${idPrefix}skinTone)" stroke="rgba(230, 200, 148, 0.35)" stroke-width="1.2" />
-          ${jawContourHtml}
-          <!-- Editorial Facial Aura Line -->
-          <path d="M${cx - 1} ${headY - 6} L${cx - 1} ${headY + 8}" stroke="rgba(230, 200, 148, 0.45)" stroke-width="1.2" stroke-linecap="round" />
-
-          <!-- Slender Neck -->
-          <path d="M${cx - 6} ${headY + 16} L${cx - 7} ${shoulderY - 6} L${cx + 7} ${shoulderY - 6} L${cx + 6} ${headY + 16} Z" fill="url(#${idPrefix}skinTone)" />
-
-          <!-- Arms & Hands -->
-          <!-- Left Arm -->
-          <path d="M${cx - shoulderWidth + 2} ${shoulderY + 6} Q${cx - shoulderWidth - 12} ${waistY} ${cx - shoulderWidth - 8} ${hipY + 24}" fill="none" stroke="url(#${idPrefix}skinTone)" stroke-width="8" stroke-linecap="round" />
-          <path d="M${cx - shoulderWidth + 2} ${shoulderY + 6} Q${cx - shoulderWidth - 12} ${waistY} ${cx - shoulderWidth - 8} ${hipY + 24}" fill="none" stroke="url(#${idPrefix}goldWire)" stroke-width="0.8" stroke-dasharray="2 3" opacity="0.6" />
-          <!-- Right Arm -->
-          <path d="M${cx + shoulderWidth - 2} ${shoulderY + 6} Q${cx + shoulderWidth + 12} ${waistY} ${cx + shoulderWidth + 8} ${hipY + 24}" fill="none" stroke="url(#${idPrefix}skinTone)" stroke-width="8" stroke-linecap="round" />
-          <path d="M${cx + shoulderWidth - 2} ${shoulderY + 6} Q${cx + shoulderWidth + 12} ${waistY} ${cx + shoulderWidth + 8} ${hipY + 24}" fill="none" stroke="url(#${idPrefix}goldWire)" stroke-width="0.8" stroke-dasharray="2 3" opacity="0.6" />
-
-          <!-- Lower Legs / Calves / Ankles -->
-          <!-- Left Leg -->
-          <path d="M${cx - 16} ${hipY + 30} L${cx - 14} ${kneeY} L${cx - 12} ${ankleY}" fill="none" stroke="url(#${idPrefix}skinTone)" stroke-width="9" stroke-linecap="round" />
-          <!-- Right Leg -->
-          <path d="M${cx + 16} ${hipY + 30} L${cx + 14} ${kneeY} L${cx + 12} ${ankleY}" fill="none" stroke="url(#${idPrefix}skinTone)" stroke-width="9" stroke-linecap="round" />
-        </g>
-
-        <!-- 3. Bottom Garment Layer (Pants / Jeans / Skirt / Shorts) -->
-        <g class="avatar-garment-layer bottom-layer" filter="drop-shadow(0 4px 8px rgba(0,0,0,0.4))">
-          ${isSkirt ? `
-            <!-- Fluid Midi Skirt Silhouette -->
-            <path d="M${cx - waistWidth} ${waistY - 2}
-                     Q${cx} ${waistY + 2} ${cx + waistWidth} ${waistY - 2}
-                     L${cx + hipWidth + 18} ${kneeY + 20}
-                     Q${cx} ${kneeY + 28} ${cx - hipWidth - 18} ${kneeY + 20} Z"
-                  fill="url(#${idPrefix}botFabricGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="1.2" />
-            <!-- Drape Folds -->
-            <path d="M${cx - 10} ${waistY + 12} Q${cx - 16} ${(waistY + kneeY)/2} ${cx - 24} ${kneeY + 20}" stroke="rgba(0,0,0,0.25)" stroke-width="1.2" fill="none" />
-            <path d="M${cx + 10} ${waistY + 12} Q${cx + 16} ${(waistY + kneeY)/2} ${cx + 24} ${kneeY + 20}" stroke="rgba(0,0,0,0.25)" stroke-width="1.2" fill="none" />
-          ` : isShorts ? `
-            <!-- Tailored Shorts Silhouette -->
-            <path d="M${cx - waistWidth} ${waistY - 2}
-                     L${cx + waistWidth} ${waistY - 2}
-                     L${cx + hipWidth + 4} ${kneeY - 40}
-                     L${cx + 4} ${kneeY - 40}
-                     L${cx} ${waistY + 54}
-                     L${cx - 4} ${kneeY - 40}
-                     L${cx - hipWidth - 4} ${kneeY - 40} Z"
-                  fill="url(#${idPrefix}botFabricGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="1.2" />
-          ` : `
-            <!-- Tailored Trousers / Raw Denim Silhouette -->
-            <path d="M${cx - waistWidth} ${waistY - 2}
-                     L${cx + waistWidth} ${waistY - 2}
-                     L${cx + hipWidth + 2} ${hipY + 10}
-                     L${cx + legWidth + 14} ${kneeY}
-                     L${cx + legWidth + 8} ${ankleY + 4}
-                     L${cx + 4} ${ankleY + 4}
-                     L${cx} ${waistY + 58}
-                     L${cx - 4} ${ankleY + 4}
-                     L${cx - legWidth - 8} ${ankleY + 4}
-                     L${cx - legWidth - 14} ${kneeY}
-                     L${cx - hipWidth - 2} ${hipY + 10} Z"
-                  fill="url(#${idPrefix}botFabricGrad)" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
-            <!-- Crease / Inseam Architectural Lines -->
-            <line x1="${cx - 16}" y1="${hipY + 20}" x2="${cx - 14}" y2="${ankleY}" stroke="rgba(0,0,0,0.3)" stroke-width="1" />
-            <line x1="${cx + 16}" y1="${hipY + 20}" x2="${cx + 14}" y2="${ankleY}" stroke="rgba(0,0,0,0.3)" stroke-width="1" />
-          `}
-        </g>
-
-        <!-- 4. Top Garment Layer (Knit / Poplin Shirt / Tee / Blouse) -->
-        <g class="avatar-garment-layer top-layer" filter="drop-shadow(0 6px 12px rgba(0,0,0,0.35))">
-          <!-- Torso Bodice -->
-          <path d="M${cx - shoulderWidth} ${shoulderY}
-                   Q${cx} ${shoulderY - 8} ${cx + shoulderWidth} ${shoulderY}
-                   L${cx + waistWidth + 2} ${waistY + 8}
-                   Q${cx} ${waistY + 12} ${cx - waistWidth - 2} ${waistY + 8} Z"
-                fill="url(#${idPrefix}topFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" />
-
-          <!-- Sleeves -->
-          ${isSleeveless ? `
-            <!-- Sleeveless Armhole Trim -->
-            <path d="M${cx - shoulderWidth} ${shoulderY} Q${cx - shoulderWidth + 6} ${bustY} ${cx - shoulderWidth + 2} ${shoulderY + 36}" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
-            <path d="M${cx + shoulderWidth} ${shoulderY} Q${cx + shoulderWidth - 6} ${bustY} ${cx + shoulderWidth - 2} ${shoulderY + 36}" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
-          ` : `
-            <!-- Tailored Sleeves down to wrists/elbows -->
-            <path d="M${cx - shoulderWidth} ${shoulderY}
-                     L${cx - shoulderWidth - 12} ${waistY + 10}
-                     L${cx - shoulderWidth - 4} ${waistY + 14}
-                     L${cx - waistWidth + 2} ${shoulderY + 36} Z"
-                  fill="url(#${idPrefix}topFabricGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
-            <path d="M${cx + shoulderWidth} ${shoulderY}
-                     L${cx + shoulderWidth + 12} ${waistY + 10}
-                     L${cx + shoulderWidth + 4} ${waistY + 14}
-                     L${cx + waistWidth - 2} ${shoulderY + 36} Z"
-                  fill="url(#${idPrefix}topFabricGrad)" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
-          `}
-
-          <!-- Neckline & Collar Features -->
-          ${isButtonDown ? `
-            <!-- Crisp Poplin Collar & Placket -->
-            <polygon points="${cx - 14},${shoulderY - 4} ${cx},${shoulderY + 14} ${cx - 4},${shoulderY + 22}" fill="url(#${idPrefix}topFabricGrad)" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-            <polygon points="${cx + 14},${shoulderY - 4} ${cx},${shoulderY + 14} ${cx + 4},${shoulderY + 22}" fill="url(#${idPrefix}topFabricGrad)" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-            <!-- Button Front Placket -->
-            <line x1="${cx}" y1="${shoulderY + 14}" x2="${cx}" y2="${waistY + 8}" stroke="rgba(0,0,0,0.2)" stroke-width="1.5" />
-            <circle cx="${cx}" cy="${shoulderY + 28}" r="1.5" fill="rgba(255,255,255,0.8)" />
-            <circle cx="${cx}" cy="${shoulderY + 48}" r="1.5" fill="rgba(255,255,255,0.8)" />
-            <circle cx="${cx}" cy="${shoulderY + 68}" r="1.5" fill="rgba(255,255,255,0.8)" />
-          ` : isKnit ? `
-            <!-- Ribbed Crewneck Collar -->
-            <path d="M${cx - 16} ${shoulderY - 2} Q${cx} ${shoulderY + 12} ${cx + 16} ${shoulderY - 2}" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2.5" />
-          ` : `
-            <!-- Elegant Scoop/Crew Neckline -->
-            <path d="M${cx - 18} ${shoulderY - 2} Q${cx} ${shoulderY + 14} ${cx + 18} ${shoulderY - 2}" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="1.5" />
-          `}
-        </g>
-
-        <!-- 5. Outerwear Layer (Trench Coat / Blazer / Mac Coat if present) -->
-        ${outer ? `
-        <g class="avatar-garment-layer outerwear-layer" filter="drop-shadow(0 8px 16px rgba(0,0,0,0.5))">
-          ${isTrench ? `
-            <!-- Double-Breasted Wool Trench Coat -->
-            <!-- Left Trench Flap & Drape -->
-            <path d="M${cx - shoulderWidth - 4} ${shoulderY - 2}
-                     L${cx - 8} ${shoulderY + 18}
-                     L${cx - 12} ${waistY + 4}
-                     L${cx - hipWidth - 14} ${kneeY + 24}
-                     L${cx - 6} ${kneeY + 28}
-                     L${cx - 2} ${waistY + 6}
-                     L${cx - shoulderWidth - 14} ${waistY + 16}
-                     L${cx - shoulderWidth - 4} ${shoulderY - 2} Z"
-                  fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" />
-            <!-- Right Trench Flap & Drape -->
-            <path d="M${cx + shoulderWidth + 4} ${shoulderY - 2}
-                     L${cx + 8} ${shoulderY + 18}
-                     L${cx + 12} ${waistY + 4}
-                     L${cx + hipWidth + 14} ${kneeY + 24}
-                     L${cx + 6} ${kneeY + 28}
-                     L${cx + 2} ${waistY + 6}
-                     L${cx + shoulderWidth + 14} ${waistY + 16}
-                     L${cx + shoulderWidth + 4} ${shoulderY - 2} Z"
-                  fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" />
-            <!-- Trench Lapels & Belt Accent -->
-            <polygon points="${cx - 22},${shoulderY - 2} ${cx - 6},${shoulderY + 36} ${cx - 16},${shoulderY + 44}" fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-            <polygon points="${cx + 22},${shoulderY - 2} ${cx + 6},${shoulderY + 36} ${cx + 16},${shoulderY + 44}" fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.3)" stroke-width="1" />
-            <!-- Waist Belt Tie -->
-            <rect x="${cx - waistWidth - 8}" y="${waistY - 2}" width="${(waistWidth + 8) * 2}" height="8" rx="2" fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
-            <rect x="${cx - 8}" y="${waistY - 4}" width="16" height="12" rx="2" fill="none" stroke="var(--accent-gold)" stroke-width="1.5" />
-          ` : `
-            <!-- Tailored Blazer / Unstructured Jacket -->
-            <path d="M${cx - shoulderWidth - 3} ${shoulderY - 2}
-                     L${cx - 10} ${shoulderY + 24}
-                     L${cx - 6} ${waistY + 22}
-                     L${cx - hipWidth - 8} ${hipY + 14}
-                     L${cx - shoulderWidth - 12} ${waistY + 12} Z"
-                  fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" />
-            <path d="M${cx + shoulderWidth + 3} ${shoulderY - 2}
-                     L${cx + 10} ${shoulderY + 24}
-                     L${cx + 6} ${waistY + 22}
-                     L${cx + hipWidth + 8} ${hipY + 14}
-                     L${cx + shoulderWidth + 12} ${waistY + 12} Z"
-                  fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1.2" />
-            <!-- Sharp Notched Lapels -->
-            <polygon points="${cx - 18},${shoulderY} ${cx - 4},${shoulderY + 32} ${cx - 18},${shoulderY + 42}" fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
-            <polygon points="${cx + 18},${shoulderY} ${cx + 4},${shoulderY + 32} ${cx + 18},${shoulderY + 42}" fill="url(#${idPrefix}outerFabricGrad)" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
-          `}
-        </g>` : ''}
-
-        <!-- 6. Footwear Layer (Court Sneakers / Penny Loafers) -->
-        <g class="avatar-garment-layer footwear-layer" filter="drop-shadow(0 3px 6px rgba(0,0,0,0.4))">
-          <!-- Left Shoe -->
-          <ellipse cx="${cx - 15}" cy="${footY}" rx="9" ry="16" fill="url(#${idPrefix}footFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
-          <!-- Right Shoe -->
-          <ellipse cx="${cx + 15}" cy="${footY}" rx="9" ry="16" fill="url(#${idPrefix}footFabricGrad)" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
-          <!-- Sole Trim -->
-          <path d="M${cx - 23} ${footY + 8} Q${cx - 15} ${footY + 16} ${cx - 7} ${footY + 8}" fill="none" stroke="rgba(230, 200, 148, 0.5)" stroke-width="2" />
-          <path d="M${cx + 7} ${footY + 8} Q${cx + 15} ${footY + 16} ${cx + 23} ${footY + 8}" fill="none" stroke="rgba(230, 200, 148, 0.5)" stroke-width="2" />
-        </g>
-
-        <!-- 7. Accessory Layer (Crossbody Bag / Draped Scarf if present) -->
-        ${accessory && accGrad ? `
-        <g class="avatar-garment-layer accessory-layer" filter="drop-shadow(0 4px 10px rgba(0,0,0,0.4))">
-          <!-- Crossbody Leather Strap from right shoulder to left hip -->
-          <line x1="${cx + shoulderWidth - 10}" y1="${shoulderY + 2}" x2="${cx - hipWidth - 2}" y2="${waistY + 24}" stroke="url(#${idPrefix}accFabricGrad)" stroke-width="4.5" stroke-linecap="round" />
-          <line x1="${cx + shoulderWidth - 10}" y1="${shoulderY + 2}" x2="${cx - hipWidth - 2}" y2="${waistY + 24}" stroke="rgba(230, 200, 148, 0.3)" stroke-width="0.8" />
-          <!-- Crossbody Structured Bag Silhouette -->
-          <rect x="${cx - hipWidth - 14}" y="${waistY + 18}" width="24" height="20" rx="4" fill="url(#${idPrefix}accFabricGrad)" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
-          <circle cx="${cx - hipWidth - 2}" cy="${waistY + 28}" r="2" fill="var(--accent-gold)" />
-        </g>` : ''}
-      </svg>
-    `;
-  }
-
-  /**
-   * Calculate visual weather & clothing feedback state for an outfit:
-   * Returns: { icon, status, badgeClass, title, message, aiExplanation }
-   */
-  function calculateWeatherClothingFeedback(day, forecast, state) {
-    const temp = forecast ? (forecast.maxTemp != null ? forecast.maxTemp : 21) : (state && state.weather ? state.weather.temp || 21 : 21);
-    const rainProb = forecast ? (forecast.rainProb || 0) : (state && state.weather ? state.weather.rainProb || 0 : 0);
-    const condition = forecast ? (forecast.condition || 'Mild') : (state && state.weather ? state.weather.condition || 'Mild' : 'Mild');
-    const hasOuterwear = !!day.outerwear;
-    const outerWarmth = day.outerwear ? (day.outerwear.warmth || 2) : 0;
-    const topWarmth = day.top ? (day.top.warmth || 2) : 2;
-    const actKey = day.activityKey || 'sightseeing';
-    
-    // Format human-friendly activity label
-    let actLabel = 'sightseeing';
-    if (typeof RecommendationEngine !== 'undefined' && RecommendationEngine.getActivityTitle) {
-      actLabel = RecommendationEngine.getActivityTitle(actKey);
-    } else {
-      actLabel = actKey.replace(/_/g, ' ');
-    }
-
-    // 1. Check for too warm (Heavy outer layer or high warmth in hot weather)
-    if (temp >= 26 && hasOuterwear && outerWarmth >= 3) {
-      return {
-        status: 'too_warm',
-        icon: '🥵',
-        badgeClass: 'feedback-warning',
-        title: 'Too warm for this weather.',
-        message: 'Too warm for this weather. A heavy outer layer may cause discomfort. Try a lightweight option.',
-        aiExplanation: `At ${temp}°C in ${condition.toLowerCase()}, this heavy outer layer is overly insulating. Opt for lightweight breathable pieces to stay comfortable during ${actLabel.toLowerCase()}.`
+  function loadPixels(src) {
+    if (pixelCache.has(src)) return pixelCache.get(src);
+    const p = new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, W, H);
+        resolve(x.getImageData(0, 0, W, H).data);
       };
-    }
-
-    // 2. Check for rain expected
-    if (rainProb >= 40) {
-      const outerName = hasOuterwear ? (day.outerwear.name || '').toLowerCase() : '';
-      const isWaterResistant = outerName.includes('trench') || outerName.includes('mac') || outerName.includes('rain') || outerName.includes('technical');
-      return {
-        status: 'rain',
-        icon: '🌧️',
-        badgeClass: 'feedback-rain',
-        title: 'Rain expected.',
-        message: 'Rain expected. Consider a water-resistant outer layer.',
-        aiExplanation: `With a ${rainProb}% chance of rain, your ${isWaterResistant ? 'protective outer layer' : 'weatherproof backup'} ensures full comfort during ${actLabel.toLowerCase()}.`
-      };
-    }
-
-    // 3. Check for cold weather without adequate warm outerwear
-    if (temp <= 14 && (!hasOuterwear || (topWarmth <= 1 && !hasOuterwear))) {
-      return {
-        status: 'cold',
-        icon: '❄️',
-        badgeClass: 'feedback-cold',
-        title: 'Cold conditions detected.',
-        message: 'Cold conditions detected. Add a warm outer layer.',
-        aiExplanation: `Cold conditions detected (${temp}°C). Adding a warm outer layer or thermal knit ensures refined comfort during ${actLabel.toLowerCase()}.`
-      };
-    }
-
-    // 4. Default: Matches weather
-    return {
-      status: 'ready',
-      icon: '✓',
-      badgeClass: 'feedback-ready',
-      title: 'Weather-ready.',
-      message: 'Weather-ready. This combination matches the expected temperature and conditions.',
-      aiExplanation: `✓ Great match for today's weather. Lightweight, tailored clothing keeps you comfortable during ${actLabel.toLowerCase()}.`
-    };
-  }
-
-  /**
-   * Render the Live Avatar in Step 01 (Profile Studio)
-   */
-  function renderProfileAvatar(state) {
-    const stageEl = document.getElementById('profile-live-avatar-container');
-    const telemetryEl = document.getElementById('profile-avatar-telemetry');
-    if (!stageEl) return;
-
-    const props = calculateProportions(state);
-    const svgMarkup = generateAvatarSvg(null, state, null, {
-      idPrefix: 'profile-',
-      isFoundation: true,
-      isInline: false
+      img.onerror = () => { pixelCache.delete(src); reject(new Error(`Could not load ${src}`)); };
+      img.src = `${src}?v=${ASSET_VER}`;
     });
-
-    stageEl.innerHTML = svgMarkup;
-
-    if (telemetryEl) {
-      const genderLabel = props.gender === 'men' ? 'Men’s Silhouette' : (props.gender === 'neutral' ? 'Neutral Minimal' : 'Women’s Silhouette');
-      const fitLabel = props.fit.charAt(0).toUpperCase() + props.fit.slice(1) + ' Fit';
-      const skinLabel = props.skinTone.name;
-      const shapeLabel = props.faceShape ? ` · ${props.faceShape.charAt(0).toUpperCase() + props.faceShape.slice(1)} Face` : '';
-      telemetryEl.textContent = `${genderLabel} · ${props.heightCm} cm · Size ${props.size} · ${fitLabel} · ${skinLabel}${shapeLabel}`;
-    }
+    pixelCache.set(src, p);
+    return p;
   }
 
-  /**
-   * Render the complete modal contents for the selected trip day (Expanded atelier view)
-   */
-  function renderModalView(dayNumber) {
-    const modal = document.getElementById('avatar-preview-modal');
-    if (!modal) return;
-
-    const plan = window.activeTripPlan;
-    if (!plan || !plan.itinerary || !plan.itinerary.length) {
-      console.warn('AvatarPreview: No active trip plan available.');
-      return;
-    }
-
-    const totalDays = plan.itinerary.length;
-    currentPreviewDay = Math.max(1, Math.min(totalDays, dayNumber || 1));
-    const dayData = plan.itinerary[currentPreviewDay - 1];
-    if (!dayData) return;
-
-    const state = window.PlannerState || {};
-    const props = calculateProportions(state, activeFitOverride);
-
-    // 1. Update Header Information
-    const titleEl = document.getElementById('avatar-modal-title');
-    const subtitleEl = document.getElementById('avatar-modal-subtitle');
-    if (titleEl) {
-      titleEl.textContent = `Personalized Avatar Preview — Day 0${currentPreviewDay}`;
-    }
-    if (subtitleEl) {
-      const actTitle = dayData.activityTitle || 'Curated Look';
-      const tempText = dayData.forecast ? `${dayData.forecast.maxTemp}°C` : (state.weather ? `${state.weather.dayTemp}` : '21°C');
-      subtitleEl.textContent = `${actTitle} · ${tempText} · ${dayData.compatibility}% Compatibility`;
-    }
-
-    // 2. Render Day Selector Tabs
-    const tabsContainer = document.getElementById('avatar-day-tabs');
-    if (tabsContainer) {
-      let tabsHtml = '';
-      for (let d = 1; d <= totalDays; d++) {
-        const isCurrent = d === currentPreviewDay;
-        tabsHtml += `
-          <button class="avatar-day-pill ${isCurrent ? 'active' : ''}" data-day="${d}" type="button">
-            Day 0${d}
-          </button>
-        `;
+  const statCache = new Map();
+  async function loadLayer(role, folder, slug, tint) {
+    if (!slug) return null;
+    const src = `assets/models/${role}/${folder}/${slug}.webp`;
+    const data = await loadPixels(src);
+    if (!statCache.has(src)) {
+      let y0 = H, y1 = 0;
+      const hist = new Uint32Array(256); let n = 0;
+      for (let i = 0; i < W * H; i++) {
+        const a = data[i * 4 + 3];
+        if (a < 8) continue;
+        const y = (i / W) | 0;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (a > 200) { hist[(data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114) | 0]++; n++; }
       }
-      tabsContainer.innerHTML = tabsHtml;
-
-      // Attach tab switch clicks
-      tabsContainer.querySelectorAll('.avatar-day-pill').forEach(pill => {
-        pill.addEventListener('click', (e) => {
-          const targetDay = parseInt(e.currentTarget.getAttribute('data-day'), 10);
-          switchDay(targetDay);
-        });
-      });
+      let acc = 0, med = 128;
+      for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= n / 2) { med = Math.max(20, v); break; } }
+      statCache.set(src, { y0, y1, med });
     }
-
-    // 3. Render SVG Avatar on Pedestal Stage
-    const stageContainer = document.getElementById('avatar-svg-viewport');
-    if (stageContainer) {
-      stageContainer.innerHTML = generateAvatarSvg(dayData, state, activeFitOverride, {
-        idPrefix: 'modal-',
-        isFoundation: false
-      });
-    }
-
-    // 4. Render Fit Drape Toggles
-    const fitTogglesContainer = document.getElementById('avatar-fit-toggles');
-    if (fitTogglesContainer) {
-      const fitOptions = [
-        { key: 'fitted', label: 'Fitted' },
-        { key: 'regular', label: 'Regular' },
-        { key: 'relaxed', label: 'Relaxed' },
-        { key: 'oversized', label: 'Oversized' },
-        { key: 'flowing', label: 'Flowing' }
-      ];
-      const activeFit = props.fit;
-
-      fitTogglesContainer.innerHTML = fitOptions.map(opt => `
-        <button class="avatar-fit-btn ${opt.key === activeFit ? 'active' : ''}" data-fit="${opt.key}" type="button">
-          ${opt.label}
-        </button>
-      `).join('');
-
-      fitTogglesContainer.querySelectorAll('.avatar-fit-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const fitKey = e.currentTarget.getAttribute('data-fit');
-          setFitPreference(fitKey);
-        });
-      });
-    }
-
-    // 5. Update Telemetry Pill
-    const telemetryBadge = document.getElementById('avatar-telemetry-badge');
-    if (telemetryBadge) {
-      const genderLabel = props.gender === 'men' ? 'Men’s Silhouette' : (props.gender === 'neutral' ? 'Neutral Minimal' : 'Women’s Silhouette');
-      const fitLabel = props.fit.charAt(0).toUpperCase() + props.fit.slice(1) + ' Fit';
-      const skinLabel = props.skinTone.name;
-      const shapeLabel = props.faceShape ? ` · ${props.faceShape.charAt(0).toUpperCase() + props.faceShape.slice(1)} Face` : '';
-      telemetryBadge.textContent = `${genderLabel} · ${props.heightCm} cm · Size ${props.size} · ${fitLabel} · ${skinLabel}${shapeLabel}`;
-    }
-
-    // 6. Render Deconstructed Outfit Breakdown Cards
-    const breakdownList = document.getElementById('avatar-breakdown-list');
-    if (breakdownList) {
-      const pieces = [
-        { role: 'Top Foundation', item: dayData.top },
-        { role: 'Bottom Silhouette', item: dayData.bottom },
-        { role: 'Outerwear Layer', item: dayData.outerwear },
-        { role: 'Footwear', item: dayData.footwear },
-        { role: 'Accessory Accent', item: dayData.accessory }
-      ].filter(p => p.item != null);
-
-      breakdownList.innerHTML = pieces.map(p => {
-        const item = p.item;
-        const colorKey = (item.color || 'navy').toLowerCase();
-        const colorName = COLOR_NAMES[colorKey] || item.color || 'Neutral';
-        const grad = getColorGradient(colorKey);
-        const ownedBadge = item.isUserOwned 
-          ? '<span class="item-source-badge owned">✦ Your Wardrobe</span>'
-          : '<span class="item-source-badge capsule">✦ Capsule Item</span>';
-
-        return `
-          <div class="avatar-piece-card">
-            <div class="avatar-piece-color-swatch" style="background: linear-gradient(135deg, ${grad.highlight} 0%, ${grad.base} 55%, ${grad.shadow} 100%);"></div>
-            <div class="avatar-piece-info">
-              <div class="avatar-piece-role">${escapeHtml(p.role)}</div>
-              <div class="avatar-piece-name">${escapeHtml(item.name)}</div>
-              <div class="avatar-piece-meta">
-                <span>${escapeHtml(colorName)}</span>
-                ${ownedBadge}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
+    return Object.assign({ data, slug, tint }, statCache.get(src));
   }
 
-  /**
-   * Open the Avatar Preview Modal for a specific day
-   */
-  function open(dayNumber) {
-    const modal = document.getElementById('avatar-preview-modal');
-    if (!modal) return;
-
-    activeFitOverride = null; // reset to user state preference
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-
-    renderModalView(dayNumber || 1);
-
-    // Trap focus to close button
-    const closeBtn = document.getElementById('avatar-modal-close');
-    if (closeBtn) closeBtn.focus();
+  function rgbFor(key) {
+    if (!key) return null;
+    if (Array.isArray(key)) return key;
+    return GARMENT_COLOR_RGB[String(key).toLowerCase().trim().replace(/[\s-]+/g, '_')] || (window.ColorKit && window.ColorKit.rgbOf(key)) || null;
   }
 
-  /**
-   * Close the Avatar Preview Modal
-   */
-  function close() {
-    const modal = document.getElementById('avatar-preview-modal');
-    if (!modal) return;
-
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
-    activeFitOverride = null;
+  /* ---------- The person's own garment photo ----------
+     The photo is straightened into a small swatch map (across x down). The fitted
+     garment supplies the shape and folds, the photo supplies the real print. */
+  const photoCache = new Map();
+  // One calm outline for a photographed skirt. Hands and folds in the photo must not bend its print.
+  function smoothEdges(L, R, y0, y1, kind) {
+    const n = y1 - y0 + 1, l = new Float32Array(n), r = new Float32Array(n);
+    let a = 0, b = 1;
+    for (let i = 0; i < n; i++) { if (L[y0 + i] >= 0) { a = L[y0 + i]; b = R[y0 + i]; } l[i] = a; r[i] = b; }
+    if (kind === 'skirt') { // the hull of the two sides
+      const hull = (v, s) => {
+        const h = [];
+        for (let i = 0; i < n; i++) {
+          while (h.length > 1) {
+            const p = h[h.length - 2], q = h[h.length - 1];
+            if (((v[q] - v[p]) * (i - p) - (v[i] - v[p]) * (q - p)) * s >= 0) h.pop(); else break;
+          }
+          h.push(i);
+        }
+        for (let k = 1; k < h.length; k++) for (let i = h[k - 1]; i <= h[k]; i++) v[i] = v[h[k - 1]] + (v[h[k]] - v[h[k - 1]]) * (i - h[k - 1]) / (h[k] - h[k - 1]);
+      };
+      hull(l, 1); hull(r, -1);
+    }
+    const w = Math.max(2, Math.round(n * 0.05));
+    const soft = (v) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { const q = []; for (let k = -w; k <= w; k++) q.push(v[Math.max(0, Math.min(n - 1, i + k))]); q.sort((x, y) => x - y); let s = 0; for (let k = w >> 1; k < q.length - (w >> 1); k++) s += q[k]; o[i] = s / (q.length - 2 * (w >> 1)); } return o; };
+    const l2 = soft(l), r2 = soft(r);
+    for (let i = 0; i < n; i++) if (L[y0 + i] >= 0) { L[y0 + i] = l2[i]; R[y0 + i] = r2[i]; }
   }
 
-  /**
-   * Switch the previewed itinerary day
-   */
-  function switchDay(dayNumber) {
-    currentPreviewDay = dayNumber;
-    renderModalView(dayNumber);
-  }
-
-  /**
-   * Change the fit drape override
-   */
-  function setFitPreference(fitKey) {
-    activeFitOverride = fitKey;
-    renderModalView(currentPreviewDay);
-  }
-
-  // Escape key dismiss handler for modal
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      const modal = document.getElementById('avatar-preview-modal');
-      if (modal && modal.classList.contains('active')) {
-        close();
+  // Coarse to fine: each hole takes the average of the cloth around it
+  function fillSoft(map, have, TW, TH) {
+    const levels = [{ w: TW, h: TH, c: map, a: Float32Array.from(have) }];
+    while (levels[levels.length - 1].w > 4 && levels[levels.length - 1].h > 4) {
+      const p = levels[levels.length - 1], w = p.w >> 1, h = p.h >> 1, c = new Float32Array(w * h * 3), a = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let n = 0; const t = y * w + x;
+        for (let k = 0; k < 4; k++) { const q = (y * 2 + (k >> 1)) * p.w + x * 2 + (k & 1), m = p.a[q]; n += m; for (let j = 0; j < 3; j++) c[t * 3 + j] += p.c[q * 3 + j] * m; }
+        if (n > 0) { for (let j = 0; j < 3; j++) c[t * 3 + j] /= n; a[t] = Math.min(1, n); }
+      }
+      levels.push({ w, h, c, a });
+    }
+    for (let l = levels.length - 2; l >= 0; l--) {
+      const p = levels[l], q = levels[l + 1];
+      for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
+        const t = y * p.w + x;
+        if (p.a[t] > 0.99) continue;
+        const fx = Math.max(0, Math.min(q.w - 1.001, x / 2 - 0.25)), fy = Math.max(0, Math.min(q.h - 1.001, y / 2 - 0.25)), x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, s = y0 * q.w + x0;
+        for (let j = 0; j < 3; j++) {
+          const v = (q.c[s * 3 + j] * (1 - ax) + q.c[(s + 1) * 3 + j] * ax) * (1 - ay) + (q.c[(s + q.w) * 3 + j] * (1 - ax) + q.c[(s + q.w + 1) * 3 + j] * ax) * ay;
+          p.c[t * 3 + j] = p.c[t * 3 + j] * p.a[t] + v * (1 - p.a[t]);
+        }
+        p.a[t] = 1;
       }
     }
-  });
+    have.fill(1);
+  }
 
-  // Expose Global Public API
-  window.AvatarPreview = {
-    open,
-    close,
-    switchDay,
-    setFitPreference,
-    generateAvatarSvg,
-    calculateProportions,
-    calculateWeatherClothingFeedback,
-    renderProfileAvatar,
-    getSkinTone,
-    SKIN_TONES,
-    COLOR_NAMES
+  // The dupatta usually covers one side of the blouse. The free side is used for both.
+  function cleanBlouse(map, have, TW, TH) {
+    const half = TW >> 1, side = [0, 1].map(s => {
+      const m = [0, 0, 0]; let n = 0, d = 0;
+      const each = (f) => { for (let v = TH >> 2; v < TH * 0.8; v++) for (let u = 0; u < half; u++) { const t = v * TW + (s ? TW - 1 - u : u); if (have[t]) f(t * 3); } };
+      each(t => { m[0] += map[t]; m[1] += map[t + 1]; m[2] += map[t + 2]; n++; });
+      each(t => { d += Math.abs(map[t] - m[0] / n) + Math.abs(map[t + 1] - m[1] / n) + Math.abs(map[t + 2] - m[2] / n); });
+      return n < half * TH * 0.2 ? 1e9 : d / n;
+    });
+    const good = side[1] < side[0] ? 1 : 0, full = [];
+    for (let v = 0; v < TH; v++) {
+      let n = 0;
+      for (let u = 0; u < half; u++) n += have[v * TW + (good ? TW - 1 - u : u)];
+      if (n > half * 0.72 && v > TH * 0.16 && v < TH * 0.8) full.push(v);
+    }
+    if (!full.length) return;
+    const src = map.slice();
+    for (let v = 0; v < TH; v++) {
+      let at = full[0];
+      for (const f of full) if (Math.abs(f - v) < Math.abs(at - v)) at = f;
+      for (let u = 0; u < TW; u++) {
+        const near = u < half ? u : TW - 1 - u, from = at * TW + (good ? TW - 1 - near : near), t = v * TW + u;
+        for (let c = 0; c < 3; c++) map[t * 3 + c] = src[from * 3 + c];
+        have[t] = have[from];
+      }
+    }
+  }
+
+  // A lehenga or saree keeps its real design, so its map is larger and is always used
+  function garmentTexture(url, kind, whole) {
+    const TW = whole ? 300 : 96, TH = whole ? 440 : 160;
+    if (!url) return Promise.resolve(null);
+    const key = `${whole ? 'set' : ''}${kind}|${url.length}|${url.slice(-60)}`;
+    if (photoCache.has(key)) return photoCache.get(key);
+    const p = new Promise((resolve) => {
+      const img = new Image();
+      img.onerror = () => resolve(null);
+      img.onload = () => {
+        const s = Math.min(1, (whole ? 900 : 360) / Math.max(img.naturalWidth, img.naturalHeight));
+        const w = Math.max(1, Math.round(img.naturalWidth * s)), h = Math.max(1, Math.round(img.naturalHeight * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d', { willReadFrequently: true });
+        x.drawImage(img, 0, 0, w, h);
+        let d;
+        try { d = x.getImageData(0, 0, w, h).data; } catch (e) { resolve(null); return; }
+        const solid = new Uint8Array(w * h);
+        let clear = 0;
+        for (let i = 0; i < w * h; i++) {
+          const q = i * 4;
+          const backdrop = Math.abs(d[q] - 250) < 4 && Math.abs(d[q + 1] - 247) < 4 && Math.abs(d[q + 2] - 242) < 4;
+          if (d[q + 3] > 200 && !backdrop) solid[i] = 1; else clear++;
+        }
+        if (clear < w * h * 0.04) { resolve(null); return; } // not a cut-out, so the garment's edges are unknown
+        const L = new Float32Array(h).fill(-1), R = new Float32Array(h);
+        const rows = [];
+        for (let y = 0; y < h; y++) {
+          let l = -1, rr = -1, n = 0;
+          for (let i = 0; i < w; i++) if (solid[y * w + i]) { if (l < 0) l = i; rr = i; n++; }
+          if (n > w * 0.06) { L[y] = l; R[y] = rr; rows.push(y); }
+        }
+        if (rows.length < 12) { resolve(null); return; }
+        const y0 = rows[0], y1 = rows[rows.length - 1];
+        if (kind === 'top') {
+          // Body panel only: sleeves must not stretch the print sideways
+          const mid = [], wid = [];
+          for (let y = Math.round(y0 + (y1 - y0) * 0.5); y <= y0 + (y1 - y0) * 0.92; y++) {
+            const cx = Math.round((L[y] + R[y]) / 2); let a = cx, b = cx;
+            if (L[y] < 0 || !solid[y * w + cx]) continue;
+            while (a > 0 && solid[y * w + a - 1]) a--;
+            while (b < w - 1 && solid[y * w + b + 1]) b++;
+            mid.push((a + b) / 2); wid.push(b - a);
+          }
+          if (mid.length) {
+            const md = (v) => v.slice().sort((a, b) => a - b)[v.length >> 1];
+            const cx = md(mid), hw = md(wid) / 2;
+            for (let y = y0; y <= y1; y++) { L[y] = cx - hw; R[y] = cx + hw; }
+          }
+        }
+        if (whole) smoothEdges(L, R, y0, y1, kind);
+        const map = new Float32Array(TW * TH * 3), have = new Uint8Array(TW * TH);
+        let sr = 0, sg = 0, sb = 0, sn = 0;
+        for (let v = 0; v < TH; v++) {
+          const y = Math.min(h - 1, Math.round(y0 + (y1 - y0) * (v + 0.5) / TH));
+          if (L[y] < 0) continue;
+          const inset = (R[y] - L[y]) * 0.03;
+          for (let u = 0; u < TW; u++) {
+            const xx = Math.round(L[y] + inset + (R[y] - L[y] - 2 * inset) * (u + 0.5) / TW);
+            if (xx < 1 || xx >= w - 1 || !solid[y * w + xx] || !solid[y * w + xx - 1] || !solid[y * w + xx + 1]) continue;
+            const q = (y * w + xx) * 4, t = v * TW + u;
+            map[t * 3] = d[q]; map[t * 3 + 1] = d[q + 1]; map[t * 3 + 2] = d[q + 2]; have[t] = 1;
+            sr += d[q]; sg += d[q + 1]; sb += d[q + 2]; sn++;
+          }
+        }
+        if (sn < TW * TH * 0.25) { resolve(null); return; }
+        const avg = [sr / sn, sg / sn, sb / sn];
+        if (whole && kind === 'top') cleanBlouse(map, have, TW, TH);
+        if (whole) {
+          for (let pass = 0; pass < 3; pass++) { const h2 = have.slice(); for (let t = 0; t < TW * TH; t++) { if (!h2[t]) continue; const u = t % TW, v = (t / TW) | 0; if ((u > 0 && !h2[t - 1]) || (u < TW - 1 && !h2[t + 1]) || (v > 0 && !h2[t - TW]) || (v < TH - 1 && !h2[t + TW])) have[t] = 0; } }
+          fillSoft(map, have, TW, TH);
+        }
+        // Places hidden in the photo (an arm, a bag) continue from the nearest cloth in the same row
+        for (let v = 0; v < TH; v++) {
+          for (let u = 0; u < TW; u++) {
+            const t = v * TW + u;
+            if (have[t]) continue;
+            let s2 = -1;
+            for (let k = 1; k < TW && s2 < 0; k++) {
+              if (u - k >= 0 && have[t - k] === 1) s2 = t - k; else if (u + k < TW && have[t + k] === 1) s2 = t + k;
+            }
+            for (let c2 = 0; c2 < 3; c2++) map[t * 3 + c2] = s2 >= 0 ? map[s2 * 3 + c2] : avg[c2];
+          }
+        }
+        // Plain cloth: light and shadow in the photo are not a print. Compare colour only,
+        // and brightness changes that are sharp (stripes, checks, logos) rather than soft.
+        let diffC = 0, sharp = 0, cnt = 0;
+        const lumA = avg[0] * 0.3 + avg[1] * 0.59 + avg[2] * 0.11 || 1;
+        for (let v = 4; v < TH - 4; v++) {
+          for (let u = 6; u < TW - 6; u++) {
+            const t = v * TW + u;
+            if (!have[t] || !have[t + 3] || (v + 3 < TH && !have[t + 3 * TW])) continue;
+            const L1 = (q) => map[q * 3] * 0.3 + map[q * 3 + 1] * 0.59 + map[q * 3 + 2] * 0.11;
+            const l0 = L1(t) || 1, k0 = lumA / l0;
+            diffC += (Math.abs(map[t * 3] * k0 - avg[0]) + Math.abs(map[t * 3 + 2] * k0 - avg[2])) > lumA * 0.34 && l0 > 30 ? 1 : 0;
+            sharp += Math.max(Math.abs(L1(t + 3) - l0), Math.abs(L1(t + 3 * TW) - l0)) > 46 ? 1 : 0;
+            cnt++;
+          }
+        }
+        const dc = diffC / Math.max(1, cnt), sh = sharp / Math.max(1, cnt);
+        const plain = !(whole && kind !== 'top') && !(sh > 0.22 || (dc > 0.3 && sh > 0.15)); // measured on real plain and printed clothes
+        resolve({ TW, TH, map, avg, kind, plain, score: [diffC / Math.max(1, cnt), sharp / Math.max(1, cnt)] });
+      };
+      img.src = url;
+    });
+    photoCache.set(key, p);
+    return p;
+  }
+
+  function sampleTexture(tex, x, y, box, out) {
+    const TW = tex.TW, TH = tex.TH, line = Array.isArray(box) ? null : y | 0;
+    const [l, r, t, b] = line === null ? box : [box.l[line] / K, box.r[line] / K, box.t, box.b];
+    let uu = (x / K - l) / (r - l);
+    if (uu < 0) uu = -uu; else if (uu > 1) uu = 2 - uu;
+    if (uu < 0) uu = -uu; // sleeves carry on with the same cloth
+    const vv = (y / K - t) / (b - t);
+    const fx = Math.max(0, Math.min(TW - 1.001, uu * TW - 0.5)), fy = Math.max(0, Math.min(TH - 1.001, vv * TH - 0.5));
+    const x0 = fx | 0, y0 = fy | 0, ax = fx - x0, ay = fy - y0, m = tex.map;
+    const a = (y0 * TW + x0) * 3, b2 = a + 3, c = a + TW * 3, d = c + 3;
+    for (let k = 0; k < 3; k++) out[k] = (m[a + k] * (1 - ax) + m[b2 + k] * ax) * (1 - ay) + (m[c + k] * (1 - ax) + m[d + k] * ax) * ay;
+  }
+
+  function lay(dest, layer, opts = {}) {
+    if (!layer) return;
+    const { data: s, tint, y0, y1, med } = layer;
+    const ref = opts.ref || med;
+    const op = opts.opacity === undefined ? 1 : opts.opacity;
+    const tex = opts.tex, box = opts.box, px = [0, 0, 0];
+    const pale = tint && tint[0] * 0.3 + tint[1] * 0.59 + tint[2] * 0.11 > 205;
+    for (let i = y0 * W; i < (y1 + 1) * W; i++) {
+      const p = i * 4;
+      let a = s[p + 3];
+      if (a < 4) continue;
+      a = (a / 255) * op;
+      let r = s[p], g = s[p + 1], b = s[p + 2];
+      if (tex) {
+        const l = 1 + (Math.max(0.3, Math.min(1.5, (r * 0.299 + g * 0.587 + b * 0.114) / ref)) - 1) * (opts.own ? 0.42 : 0.6); // folds, the photo has its own light too
+        sampleTexture(tex, i % W, (i / W) | 0, box, px);
+        r = px[0] * l; g = px[1] * l; b = px[2] * l;
+      } else if (tint) {
+        let l = (r * 0.299 + g * 0.587 + b * 0.114) / ref;
+        const most = opts.max || 2.4;
+        l = l < 0.12 ? 0.12 : (l > most ? most : l);
+        if (opts.soft) l = 1 + (l - 1) * opts.soft;
+        else if (pale) l = 1 + (l - 1) * 0.62; // white cloth keeps its folds without looking dirty
+        r = tint[0] * l; g = tint[1] * l; b = tint[2] * l;
+      }
+      const da = dest[p + 3] / 255, oa = a + da * (1 - a);
+      dest[p]     = (r * a + dest[p] * da * (1 - a)) / oa;
+      dest[p + 1] = (g * a + dest[p + 1] * da * (1 - a)) / oa;
+      dest[p + 2] = (b * a + dest[p + 2] * da * (1 - a)) / oa;
+      dest[p + 3] = oa * 255;
+    }
+  }
+
+  /* ---------- Body shape ---------- */
+  const bell = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) * ((x - m) / s));
+  // How much each body size changes the figure. M is the photographed person.
+  const SIZE_WIDTH = { XS: -0.085, S: -0.045, M: 0, L: 0.07, XL: 0.14, '2XL': 0.21, '3XL': 0.28, '4XL': 0.35 };
+  // Weight does not spread evenly: least at the head and feet, most at the waist
+  const BODY_PROFILE = [[0, 0.10], [0.17, 0.12], [0.21, 0.34], [0.27, 0.55], [0.36, 0.95], [0.45, 1.15], [0.55, 1.05], [0.66, 0.95], [0.80, 0.70], [0.91, 0.30], [1, 0.25]];
+  const LEG_BASE = [[0, 0], [0.55, 0.01], [0.64, 0.05], [0.88, 0.06], [0.93, 0.02], [1, 0]];
+  function along(table, y) {
+    for (let i = 1; i < table.length; i++) {
+      if (y <= table[i][0]) return table[i - 1][1] + (table[i][1] - table[i - 1][1]) * (y - table[i - 1][0]) / (table[i][0] - table[i - 1][0]);
+    }
+    return table[table.length - 1][1];
+  }
+
+  // Returns [body width, arm width] for one row of the picture
+  function rowScale(y, st) {
+    const d = SIZE_WIDTH[st.clothingSize] || 0;
+    let body = d * along(BODY_PROFILE, y) + along(LEG_BASE, y), arm = d * 0.62 * Math.min(1, along(BODY_PROFILE, y) * 1.6);
+    if (st.bodyProportions === 'broader_shoulders') body += 0.10 * bell(y, 0.27, 0.05) + 0.03 * bell(y, 0.36, 0.05) - 0.02 * bell(y, 0.56, 0.06);
+    else if (st.bodyProportions === 'fuller_hips') body += 0.12 * bell(y, 0.575, 0.07) - 0.02 * bell(y, 0.42, 0.04);
+    else if (st.bodyProportions === 'fuller_middle') body += 0.13 * bell(y, 0.45, 0.075);
+    else if (st.bodyProportions === 'straight') body += -0.045 * bell(y, 0.57, 0.08) + 0.05 * bell(y, 0.43, 0.04);
+    return [1 + body, 1 + arm];
+  }
+
+  // Where the body ends and the arm begins on each row
+  function armGap(role, y) {
+    const a = META[role]._.arm.map(r => [r[0], (r[2] - r[1]) / 2 + 2]);
+    if (y <= a[0][0]) return a[0][1];
+    for (let i = 1; i < a.length; i++) if (y <= a[i][0]) return a[i - 1][1] + (a[i][1] - a[i - 1][1]) * (y - a[i - 1][0]) / (a[i][0] - a[i - 1][0]);
+    return a[a.length - 1][1];
+  }
+
+  function heightScale(st) {
+    const v = st.height || {};
+    const cm = v.unit === 'ft' ? (Number(v.ft) * 12 + Number(v.inches || 0)) * 2.54 : Number(v.value);
+    if (st.heightNotSpecified || !cm || cm < 90 || cm > 230) return 1;
+    return Math.max(0.78, Math.min(1, 1 - (192 - cm) * 0.0038)); // same scale for everyone, so 150 cm looks shorter than 175 cm
+  }
+
+  function roleFor(state) {
+    return state && (state.who === 'men' || (state.who === 'neutral' && state.modelChoice === 'men')) ? 'man' : 'woman';
+  }
+
+  // Pieces that exist as photographs for this person
+  const META = {"woman":{"legs":[690,1026],"head/tied":[118,244],"hair/tied":[94,169],"skin/base":[194,640],"skin/tee":[194,640],"fit/tee":[243,541],"fit/shorts":[483,698],"fit/sandals_feet":[917,1029],"fit/sandals":[969,1028],"skin/offshoulder":[194,640],"fit/offshoulder":[285,531],"fit/trousers_loose":[473,974],"fit/sneakers":[969,1023],"skin/shirt":[194,639],"fit/shirt":[225,569],"fit/trousers":[498,967],"fit/loafers":[961,1028],"skin/sweater":[194,638],"fit/sweater":[242,573],"fit/skirt":[463,813],"fit/boots":[902,1029],"skin/blouse":[194,640],"fit/blouse":[246,543],"fit/palazzo":[484,967],"fit/heels_feet":[978,1027],"fit/heels":[989,1016],"skin/cardigan":[194,639],"fit/cardigan":[243,573],"skin/kurta_set":[194,639],"fit/kurta_set":[245,959],"skin/saree":[194,640],"fit/saree":[246,1030],"skin/dress":[194,640],"fit/dress":[244,805],"skin/coat":[194,636],"fit/coat_in":[261,910],"fit/coat":[221,800],"skin/waterproof_jacket":[194,639],"fit/waterproof_jacket":[216,557],"fit/rainboots":[818,1025],"skin/blazer":[194,639],"fit/blazer_in":[262,754],"fit/blazer":[228,559],"skin/tee_loose":[194,639],"fit/tee_loose":[244,569],"fit/handbag":[632,804],"skin/shirt_loose":[194,639],"fit/shirt_loose":[226,611],"extras/sunglasses":[145,177],"skin/sweater_loose":[194,639],"fit/sweater_loose":[243,582],"extras/sunhat":[78,211],"extras/glasses":[154,178],"head/braid":[119,244],"hair/braid":[94,520],"head/braid_medium":[119,244],"hair/braid_medium":[94,345],"head/coily_long":[120,241],"hair/coily_long":[76,328],"head/coily_medium":[123,243],"hair/coily_medium":[69,256],"head/coily_short":[123,244],"hair/coily_short":[75,227],"head/curly_long":[118,243],"hair/curly_long":[90,376],"head/curly_medium":[118,243],"hair/curly_medium":[89,268],"head/curly_short":[120,243],"hair/curly_short":[89,227],"head/hijab":[119,223],"hair/hijab":[110,122],"extras/hijab":[95,536],"head/ponytail":[117,244],"hair/ponytail":[75,414],"head/ponytail_curly":[118,244],"hair/ponytail_curly":[71,364],"head/straight_long":[119,244],"hair/straight_long":[94,445],"head/straight_medium":[118,243],"hair/straight_medium":[93,309],"head/straight_short":[128,243],"hair/straight_short":[92,228],"head/wavy_long":[118,243],"hair/wavy_long":[93,400],"head/wavy_medium":[119,243],"hair/wavy_medium":[89,277],"head/wavy_short":[119,243],"hair/wavy_short":[89,225],"face/indian":[129,218],"face/african":[128,217],"face/eastasian":[128,217],"face/european":[127,216],"face/mideast":[128,217],"face/latina":[128,217],"_":{"eyes":[385.9,422.6,162.2],"mouth":[404.2,196.9],"skin":[205,151,117],"arm":[[377.2,328.9,477.6],[428.1,328.9,478.6],[519.8,311.6,493.9]]},"skin/lehenga_top":[194,633],"fit/lehenga_drape":[244,901],"fit/lehenga_top":[245,419],"fit/lehenga_skirt":[419,1020],"skin/jumpsuit":[194,640],"fit/jumpsuit":[243,958],"skin/crop":[194,640],"skin/belly":[401,531],"fit/crop":[243,425],"fit/leggings":[409,920],"skin/kurti":[194,639],"fit/kurti":[244,698],"extras/beanie":[86,182],"extras/scarf":[201,515],"skin/hoodie":[194,640],"fit/hoodie":[225,572],"fit/track_pants":[488,945],"skin/open_shirt":[194,640],"fit/open_shirt_in":[260,957],"fit/open_shirt":[225,578],"skin/denim_jacket":[194,640],"fit/denim_jacket_in":[259,958],"fit/denim_jacket":[222,580],"skin/open_cardigan":[194,639],"fit/open_cardigan_in":[252,957],"fit/open_cardigan":[241,678],"fit/ethnic_jacket":[243,742],"skin/ethnic_jacket":[194,638],"fit/ethnic_jacket_in":[313,967],"skin/tank":[194,641],"fit/tank":[243,543],"skin/short_dress":[194,639],"fit/short_dress":[254,693],"fit/jeans":[405,962]},"man":{"legs":[721,1026],"head/tied":[104,231],"hair/tied":[76,151],"skin/base":[179,634],"skin/tee":[179,634],"fit/tee":[227,561],"fit/shorts":[499,733],"fit/sandals_feet":[918,1026],"fit/sandals":[969,1026],"fit/trousers_loose":[502,963],"fit/sneakers":[956,1025],"skin/shirt":[179,634],"fit/shirt":[213,570],"fit/trousers":[508,958],"fit/loafers":[954,1027],"skin/sweater":[179,634],"fit/sweater":[227,571],"fit/boots":[937,1026],"skin/kurta_set":[179,634],"fit/kurta_set":[228,962],"skin/coat_men":[179,633],"fit/coat_men_in":[246,913],"fit/coat_men":[210,779],"skin/waterproof_jacket":[179,634],"fit/waterproof_jacket":[191,576],"fit/rainboots":[813,1027],"skin/blazer":[179,634],"fit/blazer_in":[244,752],"fit/blazer":[219,571],"skin/tee_loose":[179,634],"fit/tee_loose":[228,591],"fit/handbag":[626,824],"extras/glasses":[140,160],"skin/shirt_loose":[179,634],"fit/shirt_loose":[212,633],"extras/sunglasses":[132,162],"skin/sweater_loose":[179,634],"fit/sweater_loose":[227,590],"extras/sunhat":[60,194],"extras/cap":[72,146],"head/turban":[116,250],"extras/turban":[69,174],"head/bald":[83,231],"head/beard_full":[104,231],"hair/beard_full":[163,239],"head/beard_short":[104,231],"hair/beard_short":[171,223],"head/buzz":[78,231],"hair/buzz":null,"head/coily":[107,229],"hair/coily":[56,209],"head/curly":[108,231],"hair/curly":[66,201],"head/wavy":[94,220],"hair/wavy":[57,200],"face/indian":[112,204],"face/african":[111,203],"face/eastasian":[111,203],"face/european":[110,202],"face/mideast":[111,203],"face/latina":[111,203],"_":{"eyes":[386.0,423.5,147.8],"mouth":[404.8,182.1],"skin":[196,143,115],"arm":[[366.3,290.3,520.3],[418.3,310.1,504.7],[512.0,295.5,517.1]]},"skin/kurta":[179,634],"fit/kurta":[228,761],"skin/sherwani":[179,634],"fit/sherwani":[213,960],"skin/hoodie":[179,634],"fit/hoodie":[203,572],"fit/track_pants":[508,948],"extras/beanie":[75,173],"extras/scarf":[187,507],"skin/open_shirt":[179,634],"fit/open_shirt_in":[246,956],"fit/open_shirt":[213,588],"skin/denim_jacket":[179,634],"fit/denim_jacket_in":[245,956],"fit/denim_jacket":[210,580],"fit/nehru_jacket":[222,562],"skin/tank":[179,634],"fit/tank":[227,562],"fit/jeans":[428,951]}};
+
+  function hairPlan(role, st) {
+    const type = ['wavy', 'curly', 'coily'].includes(st.hairType) ? st.hairType : 'straight';
+    const len = st.hairLength || (role === 'man' ? 'short' : 'medium');
+    const style = st.hairStyle || 'open';
+    const have = (...names) => names.find(n => META[role][`head/${n}`]) || 'tied';
+    if (role === 'man') {
+      if (len === 'bald') return have('bald', 'buzz');
+      if (len === 'very_short') return have('buzz');
+      return type === 'straight' ? 'tied' : have(type);
+    }
+    if (len !== 'short') {
+      if (style === 'bun') return 'tied';
+      if (style === 'ponytail') return type === 'curly' || type === 'coily' ? have('ponytail_curly', 'ponytail') : have('ponytail');
+      if (style === 'braid') return len === 'medium' ? have('braid_medium', 'braid') : have('braid');
+    }
+    return have(`${type}_${len}`, `${type}_medium`, `${type}_long`);
+  }
+
+  // Skin of one photo, moved to the chosen tone. Eyes and teeth keep their own colour.
+  function toneSkin(layer, role, st, isHead) {
+    const picked = SKIN_SHADES[Number(st.skinToneIndex)];
+    // very fair skin still needs warmth in the light parts of a photo
+    const shade = picked && { rgb: picked.key === 'fair' ? [230, 192, 168] : (picked.key === 'light' ? [221, 178, 148] : picked.rgb) };
+    const s = layer.data, o = new Uint8ClampedArray(s.length), info = META[role]._;
+    o.set(s);
+    if (!picked) return Object.assign({}, layer, { data: o, tint: null });
+    const nat = info.skin, nl = nat[0] * 0.299 + nat[1] * 0.587 + nat[2] * 0.114;
+    const lighter = shade.rgb[0] > nat[0];
+    const [e1, e2, ey] = info.eyes, [mx, my] = info.mouth;
+    for (let i = layer.y0 * W; i < (layer.y1 + 1) * W; i++) {
+      const p = i * 4;
+      if (s[p + 3] < 4) continue;
+      let r = s[p], g = s[p + 1], b = s[p + 2];
+      let keep = 0;
+      if (isHead) {
+        const x = i % W, y = (i / W) | 0;
+        const near = (cx, cy, rx, ry) => Math.max(0, Math.min(1, (1 - ((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2) * 3));
+        const spot = Math.max(near(e1, ey, 15, 8), near(e2, ey, 15, 8), near(mx, my, 19, 7));
+        if (spot > 0) keep = spot * Math.max(0, Math.min(1, (52 - (r - b)) / 26));
+      }
+      const l = (r * 0.299 + g * 0.587 + b * 0.114) / nl;
+      const c = Math.pow(Math.max(0.05, l), lighter ? 0.8 : 0.94) / Math.max(0.05, l);
+      let R = r * 0.6 + nat[0] * l * 0.4, G = g * 0.6 + nat[1] * l * 0.4, B = b * 0.6 + nat[2] * l * 0.4;
+      R *= shade.rgb[0] / nat[0] * c; G *= shade.rgb[1] / nat[1] * c; B *= shade.rgb[2] / nat[2] * c;
+      if (R > 226) R = 226 + (R - 226) * 0.4;
+      if (G > 192) G = 192 + (G - 192) * 0.42;
+      if (B > 170) B = 170 + (B - 170) * 0.42;
+      o[p] = R + (r - R) * keep; o[p + 1] = G + (g - G) * keep; o[p + 2] = B + (b - B) * keep;
+    }
+    return Object.assign({}, layer, { data: o, tint: null });
+  }
+
+  // Copy of a layer that only shows where `show(x, y, alpha)` allows it
+  function trimmed(layer, show) {
+    if (!layer) return null;
+    const d = new Uint8ClampedArray(layer.data);
+    for (let i = layer.y0 * W; i < (layer.y1 + 1) * W; i++) {
+      const p = i * 4 + 3;
+      if (d[p]) d[p] *= show(i % W, (i / W) | 0);
+    }
+    return Object.assign({}, layer, { data: d });
+  }
+
+  // Hairline gaps where two photographed pieces meet are closed with the cloth beside them
+  function closeSeams(d, mid, handRow) {
+    const solid = (i) => d[i * 4 + 3] > 246;
+    const fill = (i, a, b, t) => {
+      const p = i * 4, k = d[p + 3] / 255;
+      for (let c = 0; c < 3; c++) { const v = d[a * 4 + c] * (1 - t) + d[b * 4 + c] * t; d[p + c] = d[p + c] * k + v * (1 - k); }
+      d[p + 3] = 255;
+    };
+    const run = (count, at, limit) => {
+      let last = -1;
+      for (let k = 0; k < count; k++) {
+        if (!solid(at(k))) continue;
+        const n = k - last - 1;
+        if (last >= 0 && n > 0 && n <= limit(k)) for (let j = 1; j <= n; j++) fill(at(last + j), at(Math.max(0, last - 1)), at(Math.min(count - 1, k + 1)), limit(k) > 6 ? (at(k) % W > mid ? 0 : 1) : j / (n + 1));
+        last = k;
+      }
+    };
+    for (let y = 230; y < 1000; y++) {
+      const hand = y > handRow + (handRow < 500 ? 16 : 45) && y < handRow + 142;
+      run(W, (x) => y * W + x, (x) => (hand && Math.abs(x - mid) > 58 ? 17 : (y > handRow + 60 && Math.abs(x - mid) < 30 ? 5 : 6)));
+    }
+    for (let x = 200; x < 610; x++) run(1000, (y) => y * W + x, () => 6);
+  }
+
+  // Left and right edge of a garment on every row, so a photographed skirt follows this skirt exactly
+  function outline(layer, slug) {
+    const l = new Float32Array(H), r = new Float32Array(H);
+    let a = CX - 60, b = CX + 60;
+    for (let y = layer.y0; y <= layer.y1; y++) {
+      let x0 = -1, x1 = -1;
+      for (let x = 0; x < W; x++) if (layer.data[(y * W + x) * 4 + 3] > 128) { if (x0 < 0) x0 = x; x1 = x; }
+      if (x0 >= 0) { a = x0; b = slug === 'saree' ? Math.min(x1, y < 330 ? 524 : (y > 460 ? 482 : 524 - (y - 330) * 0.323)) : x1; }
+      if (b - a < 20) b = a + 20;
+      l[y] = a; r[y] = b;
+    }
+    const calm = (v) => {
+      const o = new Float32Array(H);
+      for (let y = layer.y0; y <= layer.y1; y++) { const q = []; for (let k = -16; k <= 16; k++) q.push(v[Math.max(layer.y0, Math.min(layer.y1, y + k))]); q.sort((m, n) => m - n); let s = 0; for (let k = 8; k < 25; k++) s += q[k]; o[y] = s / 17; }
+      return o;
+    };
+    return { l: calm(l), r: calm(r), t: layer.y0 / K, b: layer.y1 / K };
+  }
+
+  async function renderModelToDataUrl(state = {}, spec = {}) {
+    const role = roleFor(state), M = META[role];
+    const has = (s) => Boolean(M[`fit/${s}`]);
+    const slot = (s) => (s && has(s) ? s : null);
+    const cut = (s, loose) => (loose && has(`${s}_loose`) ? `${s}_loose` : slot(s));
+    const wanted = has(spec.fullSlot === 'lehenga' ? 'lehenga_skirt' : spec.fullSlot) ? spec.fullSlot : { lehenga: 'saree', jumpsuit: 'dress', sherwani: 'kurta_set' }[spec.fullSlot];
+    const leh = wanted === 'lehenga';                          // blouse, skirt and dupatta, each with its own cloth
+    const full = leh ? 'lehenga_skirt' : slot(wanted);
+    // A Nehru jacket has no sleeves: it lies on top of what is worn, sleeves and all
+    const vest = spec.outerSlot === 'nehru_jacket' ? slot(spec.outerSlot) : null;
+    const outer = vest ? null : slot(spec.outerSlot), shoe = slot(spec.shoeSlot), bag = slot(spec.bagSlot);
+    const windowed = Boolean(outer && has(`${outer}_in`));      // an open coat or blazer shows the top in its opening
+    const top = full ? null : (cut(spec.topSlot, spec.topLoose) || (spec.offShoulder ? slot('offshoulder') : null) || cut('tee', spec.teeLoose));
+    const bot = full ? null : (cut(spec.botSlot, spec.botLoose) || (spec.botSlot && spec.botSlot !== 'shorts' ? 'trousers' : 'shorts'));
+    const isTee = !spec.topSlot || !has(spec.topSlot), isShorts = bot === 'shorts';
+    const extras = String(state.extras || '').split(',').concat(spec.extras || []);
+    const hat = extras.includes('hijab') && role === 'woman' ? 'hijab' : (extras.includes('turban') && role === 'man' ? 'turban' : (extras.includes('beanie') && M['extras/beanie'] ? 'beanie' : (extras.includes('cap') && role === 'man' ? 'cap' : (extras.includes('sunhat') ? 'sunhat' : null))));
+    const wear = hat && M[`extras/${hat}`] ? hat : null;
+    const style = wear && M[`head/${wear}`] ? wear : hairPlan(role, state);
+    const glasses = ['glasses', 'sunglasses'].find(k => extras.includes(k) && M[`extras/${k}`]);
+    const beard = role === 'man' && ['light', 'full'].includes(state.beard) ? `beard_${state.beard === 'full' ? 'full' : 'short'}` : null;
+    const hairRgb = HAIR_COLOR_RGB[state.hairColor] || HAIR_COLOR_RGB.black;
+    const hairSoft = { blonde: 0.42, grey: 0.45, light_brown: 0.55, red: 0.55 }[state.hairColor] || 0.8;
+
+    const topRgb = isTee ? rgbFor(spec.teeColor) || rgbFor(spec.topColor) || [240, 239, 236] : rgbFor(spec.topColor);
+    const botRgb = isShorts ? rgbFor(spec.shortsColor) || rgbFor(spec.botColor) || [206, 191, 168] : rgbFor(spec.botColor);
+    const realDenim = bot === 'trousers_loose' && spec.botColor === 'denim';  // the photographed jeans, exactly as they are
+    const fit = (s, c) => (s ? loadLayer(role, 'fit', s, c) : null);
+    const skinOf = (s) => (s && M[`skin/${s}`] ? s : 'base');
+    const inner = leh ? 'lehenga_top' : (full || top), setRgb = spec.setRgb || {};
+    const drapeOn = (leh || spec.drapeColor) && has('lehenga_drape');
+    const [legs, feet, lShoe, lBot, lTop, lFull, lOuter, lBag, sOut, sIn, head, face, lHair, lBeard, lHat, lGlasses, lBlouse, lDrape, lBelly, lScarf, lHip, lVest] = await Promise.all([
+      loadLayer(role, '.', 'legs', null), fit(shoe && has(`${shoe}_feet`) ? `${shoe}_feet` : null, null),
+      fit(shoe, shoe === 'sneakers' && (!spec.shoeColor || spec.shoeColor === 'white') ? null : rgbFor(spec.shoeColor)),
+      fit(bot, realDenim ? null : botRgb), fit(top, topRgb), fit(full, leh ? setRgb.bottom || rgbFor(spec.fullColor) : rgbFor(spec.fullColor)), fit(outer, rgbFor(spec.outerColor)),
+      fit(bag, rgbFor(spec.bagColor)),
+      loadLayer(role, 'skin', skinOf(outer || inner), null), outer ? loadLayer(role, 'skin', skinOf(inner), null) : null,
+      loadLayer(role, 'head', style, null), M[`face/${state.face || 'indian'}`] ? loadLayer(role, 'face', state.face || 'indian', null) : null, M[`hair/${style}`] ? loadLayer(role, 'hair', style, hairRgb) : null,
+      beard && M[`hair/${beard}`] ? loadLayer(role, 'hair', beard, hairRgb) : null,
+      wear ? loadLayer(role, 'extras', wear, (['cap', 'beanie'].includes(wear) && rgbFor(spec.hatColor)) || { hijab: [186, 160, 140], turban: [172, 82, 48], cap: [62, 78, 66], beanie: [120, 52, 56] }[wear] || null) : null,
+      glasses ? loadLayer(role, 'extras', glasses, null) : null,
+      leh ? fit('lehenga_top', setRgb.top || rgbFor(spec.fullColor)) : null,
+      drapeOn ? fit('lehenga_drape', (leh ? setRgb.drape : null) || rgbFor(spec.drapeColor) || rgbFor(spec.fullColor2) || [214, 178, 104]) : null,
+      top === 'crop' && M['skin/belly'] ? loadLayer(role, 'skin', 'belly', null) : null,
+      extras.includes('scarf') && M['extras/scarf'] && wear !== 'hijab' ? loadLayer(role, 'extras', 'scarf', rgbFor(spec.scarfColor)) : null,
+      role === 'woman' && bot && bot !== 'leggings' && has('leggings') ? fit('leggings', botRgb) : null, // the same cloth closes the hips and the high waist
+      fit(vest, rgbFor(spec.outerColor))
+    ]);
+    const sets = spec.setPhotos || {};
+    const [xBlouse, xSkirt, xSaree] = await Promise.all([leh ? garmentTexture(sets.top, 'top', true) : null, leh ? garmentTexture(sets.bottom || spec.fullPhoto, 'skirt', true) : null, full === 'saree' ? garmentTexture(sets.whole || spec.fullPhoto, 'full', true) : null]);
+    const photos = await Promise.all([garmentTexture(spec.topPhoto, 'top'), garmentTexture(spec.botPhoto, 'bottom'), leh || full === 'saree' ? null : garmentTexture(spec.fullPhoto, 'full')]);
+    const print = (t) => (t && !t.plain ? t : null);
+    const xTop = print(photos[0]), xBot = print(photos[1]);
+    const xFull = print(photos[2]);
+    const pOuter = await garmentTexture(spec.outerPhoto, 'top'), xOuter = print(pOuter);
+    if (pOuter && !xOuter) { if (lOuter) lOuter.tint = pOuter.avg; if (lVest) lVest.tint = pOuter.avg; }
+    // Plain clothes: the exact shade from the photo instead of the nearest named colour
+    if (photos[0] && !xTop && lTop) lTop.tint = photos[0].avg;
+    if (photos[1] && !xBot && lBot) { lBot.tint = photos[1].avg; if (lHip) lHip.tint = photos[1].avg; }
+    if (photos[2] && !xFull && lFull) lFull.tint = photos[2].avg;
+
+    const mid = (M._.arm[1][2] + M._.arm[1][1]) / 2, halfW = (M._.arm[2][2] - M._.arm[2][1]) / 2 + 4;
+    const panel = (y0, y1) => [(mid - halfW) / K, (mid + halfW) / K, y0 / K, y1 / K];
+
+    const figure = new Uint8ClampedArray(W * H * 4);
+    const tone = (l, isHead) => (l ? toneSkin(l, role, state, isHead) : null);
+    const lower = lFull || lBot;
+    const hem = lower.y1, start = lower.y0;
+    const footLine = feet ? feet.y0 + 3 : (lShoe ? lShoe.y0 + 8 : H);
+    const short = legs && full === 'short_dress';
+    lay(figure, tone(trimmed(legs, (x, y) => ((short && y < legs.y0 + 16) || y > footLine + (feet ? 14 : 0) || (y < hem - 34 && y > start) ? 0 : 1))));
+    if (short) { // a short hem: carry the skin up so no gap or line shows above the knees
+      const up = 40, d = new Uint8ClampedArray(legs.data.length), n = legs.y0 + 15; // mirrored, so the skin meets without a line
+      for (let r = 0; r <= up; r++) d.set(legs.data.subarray((n + r) * W * 4, (n + r + 1) * W * 4), (n - r) * W * 4);
+      lay(figure, tone(Object.assign({}, legs, { data: d, y0: n - up, y1: n })));
+    }
+    if (feet) lay(figure, tone(feet));
+    const overTrousers = shoe === 'rainboots' && !full;
+    if (!overTrousers) lay(figure, lShoe);
+    // Under a coat nothing may stick out past its sides, only below the hem
+    let left = null, right = null;
+    if (outer) {
+      left = new Int16Array(H).fill(W); right = new Int16Array(H).fill(-1);
+      for (let y = lOuter.y0; y <= lOuter.y1; y++) for (let x = 0; x < W; x++) if (lOuter.data[(y * W + x) * 4 + 3] > 200) { if (x < left[y]) left[y] = x; right[y] = x; }
+    }
+    const inside = (x, y) => (y > lOuter.y1 - 8 || (y < lOuter.y0 + 30 && Math.abs(x - mid) < 60) || (x > left[y] + 2 && x < right[y] - 2) ? 1 : 0);
+    const under = (l) => (outer && l ? trimmed(l, inside) : l);
+    let worn = overTrousers ? trimmed(lBot, (x, y) => (y > M['fit/rainboots'][0] + 10 ? 0 : 1)) : lBot;
+    if (lBelly) lay(figure, tone(lBelly));
+    if (lHip) {
+      const low = bot === 'skirt' || isShorts ? 560 : 600, from = lHip.y0 + 52;
+      const hip = trimmed(lHip, (x, y) => (y < from || y > low ? 0 : 1));
+      lay(figure, under(hip), xBot ? { tex: xBot, box: panel(from, isShorts ? lBot.y1 : 985) } : {});
+      worn = trimmed(worn, (x, y) => Math.max(0, Math.min(1, (y - lBot.y0 - 64) / 12)));
+    }
+    if (bot === 'leggings') worn = trimmed(worn, (x, y) => (y < lBot.y0 + 52 ? 0 : 1));
+    lay(figure, under(worn), xBot ? { tex: xBot, box: panel(lBot.y0, isShorts ? lBot.y1 : 985) } : {});
+    if (overTrousers) lay(figure, lShoe);
+    if (outer && windowed) lay(figure, tone(trimmed(sIn, (x, y) => (y < 360 ? inside(x, y) : 0))));
+    if (!outer) lay(figure, tone(sOut));
+    if (windowed || !outer) lay(figure, under(lTop), xTop ? { tex: xTop, box: panel(lTop.y0, lTop.y1) } : {});
+    if (!outer && ['kurta', 'kurti'].includes(top)) lay(figure, tone(trimmed(sOut, (x, y) => (y > 470 ? 1 : 0)))); // hands in front of a long kurta
+    const cloth = xSkirt || xSaree;
+    lay(figure, under(lFull), cloth ? { tex: cloth, own: true, box: outline(lFull, full) } : (xFull ? { tex: xFull, box: panel(lFull.y0, lFull.y1) } : {}));
+    if (lBlouse) lay(figure, lBlouse, xBlouse ? { tex: xBlouse, own: true, box: panel(lBlouse.y0 + 14, lBlouse.y1) } : {});
+    if (lDrape && !outer) {
+      // Over the shoulder it lies on top, lower down it hangs in front of the body and behind the arm
+      const shirt = leh ? null : (lFull || lTop), edge = new Int16Array(H).fill(-1);
+      if (shirt) for (let y = shirt.y0; y <= Math.min(H - 1, 660); y++) for (let x = W - 1; x > mid; x--) if (shirt.data[(y * W + x) * 4 + 3] > 128 || (sOut && sOut.data[(y * W + x) * 4 + 3] > 128)) { edge[y] = x; break; }
+      lay(figure, leh ? lDrape : trimmed(lDrape, (x, y) => (y < 262 || y > 640 || x <= CX + armGap(role, y) + 2 || x >= edge[y] ? 1 : 0)));
+    }
+    if (lFull && !outer) lay(figure, tone(sOut));
+    if (outer) { lay(figure, lOuter, xOuter ? { tex: xOuter, box: panel(lOuter.y0, lOuter.y1) } : { max: spec.outerSlot === 'denim_jacket' ? 1.45 : 2.4 }); lay(figure, tone(windowed ? trimmed(sOut, (x, y) => (y > 400 ? 1 : 0)) : sOut)); }
+    if (lVest) { lay(figure, lVest, xOuter ? { tex: xOuter, box: panel(lVest.y0, lVest.y1) } : {}); lay(figure, tone(trimmed(sOut, (x, y) => (y > 500 ? 1 : 0)))); }
+    closeSeams(figure, mid, M._.arm[2][0] + (role === 'man' ? 32 : 0));
+    lay(figure, lBag);
+    // Shadows of the hair on the neck belong to another photo, so the neck comes from this one
+    const neckLine = role === 'woman' ? 212 : 200, skinL = M._.skin[0] * 0.299 + M._.skin[1] * 0.587 + M._.skin[2] * 0.114;
+    lay(figure, tone(trimmed(head, (x, y) => {
+      if (y < neckLine) return 1;
+      const p = (y * W + x) * 4, l = head.data[p] * 0.299 + head.data[p + 1] * 0.587 + head.data[p + 2] * 0.114;
+      return Math.max(0, Math.min(1, (l / skinL - 0.52) / 0.16)) * Math.max(0, Math.min(1, 1 - (y - neckLine) / 20));
+    }), true));
+    if (face) lay(figure, tone(face, true));
+    if (lBeard) lay(figure, lBeard, { soft: hairSoft, max: 1.9, ref: Math.max(26, lBeard.med) });
+    let hair = lHair;
+    if (hair && wear && ['cap', 'sunhat', 'beanie'].includes(wear)) {
+      // The front edge of the hat on the forehead: hair shows only below it
+      let line = 0;
+      for (let x = Math.round(mid) - 12; x <= mid + 12; x++) {
+        let y = lHat.y0;
+        while (y < lHat.y1 && lHat.data[(y * W + x) * 4 + 3] < 128) y++;
+        while (y < lHat.y1 && lHat.data[(y * W + x) * 4 + 3] >= 128) y++;
+        line += y / 25;
+      }
+      hair = trimmed(hair, (x, y) => Math.max(0, Math.min(1, (y - line + 4) / 6)));
+    }
+    if (wear === 'sunhat') lay(figure, lHat); // the brim goes round behind the hair
+    if (hair) lay(figure, hair, { soft: hairSoft, max: 1.7, ref: Math.max(26, hair.med) });
+    if (wear !== 'sunhat') lay(figure, lHat);
+    lay(figure, lScarf);
+    lay(figure, lGlasses);
+
+    // Shape the whole figure
+    const c1 = document.createElement('canvas');
+    c1.width = W; c1.height = H;
+    const g1 = c1.getContext('2d');
+    g1.putImageData(new ImageData(figure, W, H), 0, 0);
+    const c2 = document.createElement('canvas');
+    c2.width = W; c2.height = H;
+    const g2 = c2.getContext('2d');
+    g2.imageSmoothingQuality = 'high';
+    for (let y = 0; y < H; y++) {
+      const v = (y + 0.5) / H;
+      const [sb, arm] = rowScale(v, state);
+      const sa = arm + (sb - arm) * Math.max(0, Math.min(1, (v - 0.594) / 0.036)); // wide skirts flow on smoothly below the hands
+      if (v > 0.63) { g2.drawImage(c1, 0, y, W, 1, CX - CX * sb, y, W * sb, 1); continue; }
+      // Body and arms are reshaped separately: arms move outwards instead of being stretched
+      const half = armGap(roleFor(state), y);
+      const l = Math.round(CX - half), rr = Math.round(CX + half), dl = CX - (CX - l) * sb, dr = CX + (rr - CX) * sb;
+      g2.drawImage(c1, 0, y, l + 1, 1, dl - l * sa, y, (l + 1) * sa, 1);
+      g2.drawImage(c1, rr - 1, y, W - rr + 1, 1, dr - sa, y, (W - rr + 1) * sa, 1);
+      g2.drawImage(c1, l, y, rr - l, 1, dl, y, dr - dl, 1);
+    }
+
+    const out = document.createElement('canvas');
+    out.width = CROP.w; out.height = CROP.h;
+    const g = out.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    const floor = 1022 - CROP.y;
+    const shGrad = g.createRadialGradient(0, 0, 8, 0, 0, 150);
+    shGrad.addColorStop(0, 'rgba(42, 34, 24, 0.26)');
+    shGrad.addColorStop(0.6, 'rgba(42, 34, 24, 0.09)');
+    shGrad.addColorStop(1, 'rgba(42, 34, 24, 0)');
+    g.save();
+    g.translate(CROP.w / 2, floor + 4);
+    g.scale(1, 0.12);
+    g.fillStyle = shGrad;
+    g.fillRect(-160, -160, 320, 320);
+    g.restore();
+    const hs = heightScale(state);
+    g.translate(CROP.w / 2, floor);
+    g.scale(hs, hs);
+    g.drawImage(c2, -CX, -1022);
+    return out.toDataURL('image/webp', 0.92);
+  }
+
+  function mapItemNameToSlot(name, role, kind, sub) {
+    const n = `${name || ''} ${sub || ''}`.toLowerCase();
+    if (kind === 'outer') { // light layers, worn open
+      const M = META[role], first = (...s) => s.find(k => M[`fit/${k}`]);
+      if (/shirt.*worn open|open_shirt/.test(n)) return first('open_shirt', 'waterproof_jacket');
+      if (/cardigan/.test(n)) return first('open_cardigan', 'open_shirt', 'blazer');
+      if (/ethnic/.test(n)) return first('ethnic_jacket', 'open_cardigan', 'blazer');
+      if (/nehru|waistcoat/.test(n)) return first('nehru_jacket', 'blazer');
+      if (/denim|overshirt|everyday jacket|\bjacket\b/.test(n) && !/waterproof|rain|hooded|shell/.test(n)) return first('denim_jacket', 'waterproof_jacket');
+    }
+    if (kind === 'full') {
+      if (/lehenga/.test(n)) return role === 'woman' ? 'lehenga' : 'kurta_set';
+      if (/saree/.test(n)) return role === 'woman' ? 'saree' : 'kurta_set';
+      if (/sherwani/.test(n)) return role === 'man' ? 'sherwani' : 'kurta_set';
+      if (/jumpsuit|dungaree|overall/.test(n) && role === 'woman') return 'jumpsuit';
+      if (/kurta|kurti|sherwani|salwar/.test(n)) return 'kurta_set';
+      if (/sleeveless|short dress|mini/.test(n) && role === 'woman' && META.woman['fit/short_dress']) return 'short_dress';
+      return role === 'woman' ? 'dress' : 'kurta_set';
+    }
+    if (kind === 'outer') {
+      if (/waterproof|rain|hooded/.test(n)) return 'waterproof_jacket';
+      if (/coat|trench/.test(n)) return role === 'man' ? 'coat_men' : 'coat';
+      if (/blazer|suit/.test(n)) return 'blazer';
+      return 'waterproof_jacket';
+    }
+    if (kind === 'top') {
+      if (/kurti|kurta|tunic/.test(n)) return role === 'woman' ? 'kurti' : 'kurta';
+      if (/hoodie|sweatshirt/.test(n)) return 'hoodie';
+      if (/crop/.test(n) && role === 'woman') return 'crop';
+      if (/sleeveless|tank|camisole|vest/.test(n) && META[role]['fit/tank']) return 'tank';
+      if (/cardigan/.test(n)) return role === 'woman' ? 'cardigan' : 'sweater';
+      if (/sweater|knit|hoodie|roll-neck|wool|jumper|long-sleeve/.test(n)) return 'sweater';
+      if (/blouse|satin|draped/.test(n) && role === 'woman') return 'blouse';
+      if (/t-shirt|tshirt|tee|tank|crop|off.shoulder/.test(n)) return 'tee';
+      return 'shirt';
+    }
+    if (kind === 'bottom') {
+      if (/skirt/.test(n) && role === 'woman') return 'skirt';
+      if (/palazzo|salwar/.test(n) && role === 'woman') return 'palazzo';
+      if (/legging|churidar|jegging/.test(n) && role === 'woman') return 'leggings';
+      if (/track|jogger|sweatpant/.test(n)) return 'track_pants';
+      if (/short/.test(n)) return 'shorts';
+      return 'trousers';
+    }
+    if (kind === 'shoes') {
+      if (/waterproof|rain/.test(n)) return 'rainboots';
+      if (/boot/.test(n)) return 'boots';
+      if (/heel/.test(n)) return role === 'woman' ? 'heels' : 'loafers';
+      if (/sandal|slide/.test(n)) return 'sandals';
+      if (/loafer|formal|mojari|closed walking/.test(n)) return 'loafers';
+      return 'sneakers';
+    }
+    return null;
+  }
+
+  function specForDay(day, role, state) {
+    const spec = { extras: [] };
+    if (!day) return spec;
+    // Own clothes keep the cut the person gave them. Ideas follow the fit chosen in step 3.
+    const looseIdeas = ['relaxed', 'oversized'].includes(state && state.fitPreference);
+    const loose = (it) => it.cut === 'baggy' || (!it.isUserOwned && looseIdeas);
+    const col = (it, slot) => (/jean|denim/i.test(`${it.name} ${it.subCategory || ''}`) && ['blue', 'navy'].includes(it.color) ? 'denim' : it.color);
+    if (day.fullOutfit) {
+      spec.fullSlot = mapItemNameToSlot(day.fullOutfit.name, role, 'full', day.fullOutfit.subCategory);
+      spec.fullColor = day.fullOutfit.color;
+      spec.fullPhoto = day.fullOutfit.photoUrl;
+      const f = day.fullOutfit, sp = f.setPhotos || {};
+      spec.fullColor2 = f.color2;
+      spec.setPhotos = f.setPhotos || null;
+      spec.setRgb = { top: sp.topRgb || null, bottom: sp.bottomRgb || f.rgb || null, drape: sp.drapeRgb || f.rgb2 || null };
+    } else {
+      if (day.top) {
+        const s = mapItemNameToSlot(day.top.name, role, 'top', day.top.subCategory);
+        if (s === 'tee') spec.teeColor = day.top.color; else { spec.topSlot = s; spec.topColor = day.top.color; }
+        if (/off.shoulder/i.test(`${day.top.name} ${day.top.subCategory || ''}`)) spec.offShoulder = true;
+        spec.teeLoose = spec.topLoose = loose(day.top);
+        spec.topPhoto = day.top.photoUrl;
+      }
+      if (day.bottom) {
+        const s = mapItemNameToSlot(day.bottom.name, role, 'bottom', day.bottom.subCategory);
+        const denim = /jean/i.test(`${day.bottom.name} ${day.bottom.subCategory || ''}`) && !loose(day.bottom) && META[role]['fit/jeans'];
+        if (s === 'shorts') spec.shortsColor = day.bottom.color; else { spec.botSlot = denim ? 'jeans' : s; spec.botColor = denim && day.bottom.color === 'navy' ? [44, 58, 88] : col(day.bottom); }
+        spec.botLoose = loose(day.bottom);
+        spec.botPhoto = day.bottom.photoUrl;
+      }
+    }
+    const over = day.outerwear || day.layer;
+    if (over) {
+      spec.outerSlot = mapItemNameToSlot(over.name, role, 'outer', over.subCategory);
+      spec.outerColor = over.rgb || col(over);
+      spec.outerPhoto = over.photoUrl;
+    }
+    const shoes = day.footwear || day.shoes;
+    if (shoes) { spec.shoeSlot = mapItemNameToSlot(shoes.name, role, 'shoes', shoes.subCategory); spec.shoeColor = shoes.rgb || shoes.color; }
+    (day.accessories || (day.accessory ? [day.accessory] : [])).forEach(it => {
+      const an = `${it.name || ''} ${it.subCategory || ''}`.toLowerCase(), c = it.isUserOwned ? it.rgb || it.color : it.color;
+      if (/bag|tote|clutch/.test(an)) { spec.bagSlot = 'handbag'; spec.bagColor = c; }
+      else if (/dupatta|stole/.test(an)) spec.drapeColor = c;
+      else if (/beanie|knitted cap/.test(an)) { spec.extras.push('beanie'); spec.hatColor = c; }
+      else if (/\bcap\b/.test(an) && role === 'man') { spec.extras.push('cap'); spec.hatColor = c; }
+      else if (/hat|\bcap\b/.test(an)) spec.extras.push('sunhat');
+      else if (/scarf|muffler/.test(an)) { spec.extras.push('scarf'); spec.scarfColor = c; }
+      else if (/sunglass/.test(an)) spec.extras.push('sunglasses');
+    });
+    return spec;
+  }
+
+  /* ---------- One piece on its own, cut to its edges ---------- */
+  const PIECE_KIND = { layer: 'outer', full: 'full', top: 'top', bottom: 'bottom', outerwear: 'outer', footwear: 'shoes' };
+  const SMALL = {
+    jewellery: '<path d="M34 30c0-8 12-8 12 0M40 30v10" stroke-width="3"/><circle cx="40" cy="54" r="13"/><path d="M29 66l4 10M40 68v12M51 66l-4 10" stroke-width="3"/><path d="M82 30c0-8 12-8 12 0M88 30v10" stroke-width="3"/><circle cx="88" cy="54" r="13"/><path d="M77 66l4 10M88 68v12M99 66l-4 10" stroke-width="3"/>',
+    watch: '<rect x="50" y="8" width="28" height="112" rx="8" fill="C" stroke="none"/><circle cx="64" cy="64" r="27" fill="#FBF8F2"/><path d="M64 48v16l11 7" stroke-width="3"/>',
+    gloves: '<path d="M30 112V58c0-6 8-6 8 0V30c0-7 9-7 9 0v22-30c0-7 9-7 9 0v30-26c0-7 9-7 9 0v34l6-9c5-6 11-2 8 4L66 92v20z" fill="C"/>',
+    belt: '<rect x="8" y="52" width="112" height="22" rx="5" fill="C" stroke="none"/><rect x="46" y="44" width="34" height="38" rx="5" fill="none"/>'
   };
+  const pieceCache = new Map();
+  function pieceThumb(item, state) {
+    const role = roleFor(state), key = [role, item.name, item.subCategory, item.color, item.color2, item.cut, item.isUserOwned].join('|');
+    if (!pieceCache.has(key)) { pieceCache.set(key, drawPiece(item, role, state)); pieceCache.get(key).catch(() => pieceCache.delete(key)); }
+    return pieceCache.get(key);
+  }
+  async function drawPiece(item, role, state) {
+    const M = META[role], sub = item.subCategory || '', all = `${item.name || ''} ${sub}`.toLowerCase();
+    const small = /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
+    if (small) {
+      const c = rgbFor(item.color) || [150, 120, 80], css = `rgb(${c.join(',')})`;
+      return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="${css}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${SMALL[small].replace(/"C"/g, `"${css}"`)}</svg>`)}`;
+    }
+    let kind = PIECE_KIND[item.category];
+    if (!kind) kind = /coat|jacket|blazer|cardigan|worn open/.test(all) ? 'outer' : (/boot|sneaker|sandal|shoe|loafer|heel/.test(all) ? 'shoes' : (/palazzo|trouser|jean|skirt|legging|short\b|pants/.test(all) ? 'bottom' : (/saree|lehenga|dress|jumpsuit|kurta set|sherwani/.test(all) ? 'full' : (/shirt|top|sweater|tee|kurt|hoodie|blouse/.test(all) ? 'top' : 'extra'))));
+    const field = { full: 'fullOutfit', top: 'top', bottom: 'bottom', outer: 'outerwear', shoes: 'footwear' }[kind];
+    const s = specForDay(field ? { [field]: item } : { accessories: [item] }, role, state), out = [];
+    const add = async (folder, slug, tint) => { if (slug && M[`${folder}/${slug}`]) out.push(await loadLayer(role, folder, slug, tint)); };
+    const loose = (slug, on) => (on && M[`fit/${slug}_loose`] ? `${slug}_loose` : slug);
+    if (kind === 'full') {
+      if (s.fullSlot === 'lehenga' && M['fit/lehenga_skirt']) { await add('fit', 'lehenga_skirt', s.setRgb.bottom || rgbFor(s.fullColor)); await add('fit', 'lehenga_top', s.setRgb.top || rgbFor(s.fullColor)); await add('fit', 'lehenga_drape', s.setRgb.drape || rgbFor(s.fullColor2) || [214, 178, 104]); }
+      else await add('fit', s.fullSlot, rgbFor(s.fullColor));
+    } else if (kind === 'top') await add('fit', s.offShoulder && M['fit/offshoulder'] ? 'offshoulder' : loose(s.topSlot || 'tee', s.topLoose), rgbFor(s.topColor || s.teeColor));
+    else if (kind === 'bottom') await add('fit', loose(s.botSlot || 'shorts', s.botLoose), rgbFor(s.botColor || s.shortsColor));
+    else if (kind === 'outer') await add('fit', s.outerSlot, rgbFor(s.outerColor));
+    else if (kind === 'shoes') { if (['sandals', 'heels'].includes(s.shoeSlot)) { await add('fit', `${s.shoeSlot}_feet`, null); if (out[0]) out[0] = toneSkin(out[0], role, state || {}, false); } await add('fit', s.shoeSlot, s.shoeSlot === 'sneakers' && s.shoeColor === 'white' ? null : rgbFor(s.shoeColor)); }
+    else {
+      await add('fit', s.bagSlot, rgbFor(s.bagColor));
+      if (s.drapeColor) await add('fit', 'lehenga_drape', rgbFor(s.drapeColor));
+      for (const e of s.extras) await add('extras', e, ['beanie', 'cap'].includes(e) ? rgbFor(s.hatColor) : (e === 'scarf' ? rgbFor(s.scarfColor) : null));
+    }
+    if (!out.length) return '';
+    const d = new Uint8ClampedArray(W * H * 4);
+    out.forEach(l => lay(d, l));
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let i = 0; i < W * H; i++) if (d[i * 4 + 3] > 60) { const x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (kind === 'bottom') { // the plain strip above the waistband is only there to sit under a top
+      const same = (y) => { let s = 0, c = 0; for (let x = x0 + 12; x < x1 - 12; x++) { const p = (y * W + x) * 4, q = p + W * 4; if (d[p + 3] > 200 && d[q + 3] > 200) { s += Math.abs(d[p] - d[q]) + Math.abs(d[p + 1] - d[q + 1]) + Math.abs(d[p + 2] - d[q + 2]); c++; } } return c > 20 && s / c < 2.4; };
+      let y = y0 + 3, miss = 0, last = y0;
+      while (y < y0 + 110 && miss < 4) { if (same(y)) { last = y; miss = 0; } else miss++; y++; }
+      if (last > y0 + 12) { y0 = last + 2; x0 = W; x1 = 0; for (let v = y0; v <= y1; v++) for (let x = 0; x < W; x++) if (d[(v * W + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; } }
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, a = document.createElement('canvas'), b = document.createElement('canvas');
+    a.width = W; a.height = H; a.getContext('2d').putImageData(new ImageData(d, W, H), 0, 0);
+    const k = Math.min(1, 300 / Math.max(w, h)), pad = 6;
+    b.width = Math.round(w * k) + pad * 2; b.height = Math.round(h * k) + pad * 2;
+    const g = b.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(a, x0, y0, w, h, pad, pad, w * k, h * k);
+    return b.toDataURL('image/webp', 0.9);
+  }
 
+  /* ---------- Step 1: try outfits on ---------- */
+  function paintTray(wrap, role) {
+    const list = SAMPLE_OUTFITS_BY_ROLE[role];
+    wrap.innerHTML = `
+      <div class="tray-head">
+        <strong id="model-trying-status" role="status">${activeSampleOutfit ? activeSampleOutfit.label : 'Try a look'}</strong>
+        <button type="button" class="tray-off-btn" id="tray-take-off"${activeSampleOutfit ? '' : ' hidden'}>Take it off</button>
+      </div>
+      <div class="sample-tray-chips doll-thumb-grid">
+        ${list.map(o => `
+          <button type="button" class="sample-outfit-chip doll-thumb-card${activeSampleOutfit && activeSampleOutfit.id === o.id ? ' active' : ''}" data-sample-id="${o.id}" draggable="true" aria-pressed="${Boolean(activeSampleOutfit && activeSampleOutfit.id === o.id)}">
+            <img src="assets/models/${role}/looks/${o.id}.webp?v=${ASSET_VER}" alt="" class="doll-thumb-img" draggable="false">
+            <span class="doll-thumb-name">${o.label}</span>
+          </button>`).join('')}
+      </div>`;
+    wrap.querySelectorAll('.sample-outfit-chip').forEach(chip => {
+      const id = chip.getAttribute('data-sample-id');
+      chip.addEventListener('click', () => wearSample(activeSampleOutfit && activeSampleOutfit.id === id ? null : id));
+      chip.addEventListener('dragstart', (e) => { if (e.dataTransfer) e.dataTransfer.setData('text/plain', id); });
+    });
+    wrap.querySelector('#tray-take-off').addEventListener('click', () => wearSample(null));
+  }
+
+  function wearSample(id) {
+    const st = window.PlannerState || {};
+    const role = roleFor(st);
+    activeSampleOutfit = SAMPLE_OUTFITS_BY_ROLE[role].find(o => o.id === id) || null;
+    activeTrayRole = null;
+    renderProfileAvatar(st);
+  }
+
+  function renderSampleOutfitTray(stage, state) {
+    const role = roleFor(state);
+    stage.classList.add('model-stage-circle');
+    let wrap = document.getElementById('model-sample-clothes-tray');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'model-sample-clothes-tray';
+      wrap.className = 'model-sample-clothes-tray';
+      stage.insertAdjacentElement('afterend', wrap);
+      stage.addEventListener('dragover', (e) => { e.preventDefault(); stage.classList.add('dragover-model'); });
+      stage.addEventListener('dragleave', () => stage.classList.remove('dragover-model'));
+      stage.addEventListener('drop', (e) => {
+        e.preventDefault();
+        stage.classList.remove('dragover-model');
+        const id = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+        if (id) wearSample(id);
+      });
+    }
+    if (activeTrayRole === role) return;
+    if (activeSampleOutfit && !SAMPLE_OUTFITS_BY_ROLE[role].some(o => o.id === activeSampleOutfit.id)) activeSampleOutfit = null;
+    activeTrayRole = role;
+    paintTray(wrap, role);
+  }
+
+  // Quick taps: the picture being drawn is finished and shown, then only the newest choice is drawn
+  let profileBusy = false, profileNext = null;
+  async function renderProfileAvatar(state) {
+    if (profileBusy) { profileNext = state || {}; const st = document.getElementById('profile-live-avatar-container'); if (st) renderSampleOutfitTray(st, state); return; }
+    profileBusy = true;
+    try { await drawProfileAvatar(state); } finally {
+      profileBusy = false;
+      if (profileNext) { const n = profileNext; profileNext = null; renderProfileAvatar(n); }
+    }
+  }
+  async function drawProfileAvatar(state) {
+    const stage = document.getElementById('profile-live-avatar-container');
+    if (!stage) return;
+    renderSampleOutfitTray(stage, state);
+    const seq = ++renderSeq;
+    try {
+      const url = await renderModelToDataUrl(state || {}, activeSampleOutfit || {});
+      if (seq !== renderSeq) return;
+      let img = stage.querySelector('.realistic-model-img');
+      if (!img) {
+        stage.innerHTML = '<img class="realistic-model-img" draggable="false" alt="">';
+        img = stage.querySelector('img');
+      }
+      img.alt = `Your model${activeSampleOutfit ? `, wearing: ${activeSampleOutfit.label}` : ''}`;
+      img.src = url;
+    } catch (err) {
+    }
+  }
+
+  let dayQueue = Promise.resolve();
+  function renderItineraryAvatar(day, state) {
+    const role = roleFor(state);
+    const spec = specForDay(day, role, state);
+    const uid = `day-model-${day ? day.dayNumber : 'x'}-${Math.random().toString(36).slice(2, 9)}`;
+    setTimeout(() => {
+      dayQueue = dayQueue.then(async () => {
+        const holders = document.querySelectorAll(`[data-model-uid="${uid}"]`);
+        if (!holders.length) return;
+        try {
+          const url = await renderModelToDataUrl(state || {}, spec);
+          holders.forEach(el => { el.innerHTML = `<img src="${url}" alt="Day ${day ? day.dayNumber : ''} outfit on your model" class="realistic-model-img">`; });
+        } catch (err) {
+          holders.forEach(el => { el.innerHTML = ''; });
+        }
+      });
+    }, 0);
+    return `<div class="realistic-model-slot" data-model-uid="${uid}"><span class="model-loading-text">Dressing your model…</span></div>`;
+  }
+
+  window.AvatarPreview = {
+    renderProfileAvatar,
+    renderItineraryAvatar,
+    drawLook: (look, state) => { const run = dayQueue.then(() => renderModelToDataUrl(state || {}, specForDay(look, roleFor(state), state))); dayQueue = run.catch(() => null); return run; },
+    pieceThumb
+  };
 })();
