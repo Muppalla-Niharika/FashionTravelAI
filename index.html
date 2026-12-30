@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.bigdatacloud.net; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.bigdatacloud.net https://qqdecwtpazrzetxefidt.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FashionTravelAI: Know the weather, know what to wear.</title>
@@ -17,13 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=68">
-  <link rel="stylesheet" href="css/base.css?v=68">
-  <link rel="stylesheet" href="css/components.css?v=68">
-  <link rel="stylesheet" href="css/landing.css?v=68">
-  <link rel="stylesheet" href="css/planner.css?v=68">
-  <link rel="stylesheet" href="css/refine.css?v=68">
-  <link rel="stylesheet" href="css/stage.css?v=68">
+  <link rel="stylesheet" href="css/variables.css?v=69">
+  <link rel="stylesheet" href="css/base.css?v=69">
+  <link rel="stylesheet" href="css/components.css?v=69">
+  <link rel="stylesheet" href="css/landing.css?v=69">
+  <link rel="stylesheet" href="css/planner.css?v=69">
+  <link rel="stylesheet" href="css/refine.css?v=69">
+  <link rel="stylesheet" href="css/stage.css?v=69">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -52,6 +52,7 @@
           <li><a href="#demo-showcase" class="nav-link">Places</a></li>
           <li><a href="#calendar-preview" class="nav-link">Calendar</a></li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+          <li><button type="button" class="nav-link open-history">History</button></li>
         </ul>
       </nav>
 
@@ -79,6 +80,7 @@
       <li><a href="#demo-showcase" class="drawer-link">Places</a></li>
       <li><a href="#calendar-preview" class="drawer-link">Calendar</a></li>
       <li><a href="#how-it-works" class="drawer-link">How it works</a></li>
+      <li><button type="button" class="drawer-link open-history">History</button></li>
     </ul>
     <button class="btn btn-primary drawer-cta trigger-start-planning" type="button">
       Plan my trip
@@ -220,12 +222,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=68" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=68" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=68" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=68" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=68" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=68" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=69" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=69" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=69" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=69" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=69" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=69" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -1440,17 +1442,46 @@
     </div>
   </div>
 
+  <div class="wardrobe-modal-overlay" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-title" style="display: none;">
+    <div class="wardrobe-modal-dialog history-dialog">
+      <div class="history-head">
+        <h2 class="wardrobe-modal-title" id="history-title">Your trip history</h2>
+        <button type="button" class="modal-close-btn" id="history-close" aria-label="Close history">&times;</button>
+      </div>
+      <p class="history-note" id="history-note"></p>
+      <div class="my-trips" id="history-list"></div>
+      <button type="button" class="saved-trip-delete-btn" id="history-clear" hidden>Delete all history</button>
+      <form id="account-form">
+        <div id="account-out" hidden>
+          <h3>Keep it on every phone</h3>
+          <p class="history-note">Optional. Sign in to see your trips on any device. Your photos stay on this one.</p>
+          <label class="modal-label" for="account-mail">Email</label>
+          <input class="modal-input" id="account-mail" type="email" autocomplete="email" maxlength="200">
+          <label class="modal-label" for="account-pass">Password, at least 8 characters</label>
+          <input class="modal-input" id="account-pass" type="password" autocomplete="current-password" maxlength="72">
+          <div class="history-actions"><button type="submit" class="btn btn-primary btn-sm" id="account-go">Sign in</button><button type="button" class="saved-trip-delete-btn" id="account-switch">Make a new account</button></div>
+        </div>
+        <div id="account-in" hidden>
+          <p class="history-note">Signed in as <strong id="account-email"></strong></p>
+          <div class="history-actions"><button type="button" class="btn btn-secondary btn-sm" id="account-signout">Sign out</button><button type="button" class="saved-trip-delete-btn" id="account-delete">Delete my account</button></div>
+        </div>
+        <p class="history-msg" id="account-msg" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
   <!-- Scripts -->
-  <script src="js/colors.js?v=68"></script>
-  <script src="js/stage.js?v=68"></script>
-  <script src="js/main.js?v=68"></script>
-  <script src="js/animations.js?v=68"></script>
-  <script src="js/storage-service.js?v=68"></script>
-  <script src="js/wardrobe-vision.js?v=68"></script>
-  <script src="js/weather-service.js?v=68"></script>
-  <script src="js/recommendation-engine.js?v=68"></script>
-  <script src="js/prices.js?v=68"></script>
-  <script src="js/avatar-preview.js?v=68"></script>
-  <script src="js/planner.js?v=68"></script>
+  <script src="js/colors.js?v=69"></script>
+  <script src="js/stage.js?v=69"></script>
+  <script src="js/main.js?v=69"></script>
+  <script src="js/animations.js?v=69"></script>
+  <script src="js/storage-service.js?v=69"></script>
+  <script src="js/wardrobe-vision.js?v=69"></script>
+  <script src="js/weather-service.js?v=69"></script>
+  <script src="js/recommendation-engine.js?v=69"></script>
+  <script src="js/prices.js?v=69"></script>
+  <script src="js/avatar-preview.js?v=69"></script>
+  <script src="js/planner.js?v=69"></script>
+  <script src="js/account.js?v=69"></script>
 </body>
 </html>

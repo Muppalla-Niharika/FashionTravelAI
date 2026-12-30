@@ -427,3 +427,20 @@ button, input, select, textarea { font-family: inherit; }
 .missing-need, .price-note { margin: 0 0 0.9rem; font-size: 0.92rem; color: #5E574C; }
 @media print { .price-live { display: none; } }
 .trip-day.active .home-cal-occ-dot { color: #8F3E1E; }
+
+/* Trip history and account */
+button.nav-link, button.drawer-link { border: 0; background: none; cursor: pointer; font-family: inherit; padding-left: 0; padding-right: 0; }
+.history-dialog { max-width: 520px; padding: 1.4rem 1.5rem; gap: 0.7rem; overflow-y: auto; }
+.history-head { display: flex; align-items: center; justify-content: space-between; }
+.history-head h2, .history-dialog p { margin: 0; }
+.history-dialog h3 { margin: 0.8rem 0 0.2rem; font-size: 1.05rem; }
+.history-dialog .my-trips { margin: 0; }
+.history-dialog .my-trips ul { max-height: none; }
+.history-note, .history-empty { font-size: 0.93rem; color: #5E574C; }
+.history-dialog .modal-label { display: block; margin: 0.7rem 0 0.25rem; }
+.history-dialog .modal-input { width: 100%; }
+.history-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.9rem; }
+.history-msg:not(:empty) { margin-top: 0.8rem !important; padding: 0.6rem 0.8rem; border-radius: 10px; background: #FCEBDD; color: #7A3514; font-size: 0.93rem; }
+.history-dialog [hidden] { display: none !important; }
+#history-clear { align-self: flex-start; }
+#history-clear, .history-actions .saved-trip-delete-btn { padding-left: 0; padding-right: 0; }

@@ -133,20 +133,30 @@
 
   /* ---------- My trips: the trip changes, the model and the clothes stay ---------- */
   const TRIP_KEYS = ['destination', 'selectedPlace', 'coordinates', 'stops', 'startDate', 'endDate', 'durationDays', 'durationNights', 'weather', 'activities', 'planSchedule', 'washDays', 'backups', 'packedTicks', 'tripId'];
+  // Kept with a trip too, and used only on a new device where nothing is chosen yet
+  const LOOK_KEYS = ['who', 'modelChoice', 'face', 'skinToneIndex', 'hairType', 'hairLength', 'hairStyle', 'hairColor', 'beard', 'extras', 'clothingSize', 'bodyProportions', 'styles', 'fitPreference', 'colorsLove', 'colorsAvoid', 'layering'];
   const TRIPS_KEY = 'ftai_my_trips_v1';
   function myTrips() {
     try { return JSON.parse(localStorage.getItem(TRIPS_KEY) || '[]'); } catch (e) { return []; }
   }
-  function writeTrips(list) {
-    try { localStorage.setItem(TRIPS_KEY, JSON.stringify(list.slice(0, 20))); } catch (e) { /* private window */ }
+  function writeTrips(list, quiet, removed) {
+    try { localStorage.setItem(TRIPS_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) { /* private window */ }
+    if (!quiet) window.dispatchEvent(new CustomEvent('ftai:trips', { detail: { removed } }));
   }
+  function removeTrips(ids) {
+    writeTrips(myTrips().filter(t => !ids.includes(t.id)), false, ids);
+    if (ids.includes(PlannerState.tripId)) { clearTrip(); PlannerState.currentStep = 1; syncUIFromState(); persistPlannerState(); }
+    renderMyTrips();
+  }
+  // The history window (js/account.js) works on the same list
+  window.TripHistory = { list: myTrips, open: openTrip, remove: removeTrips, replace: (list) => { writeTrips(list, true); renderMyTrips(); } };
   function keepTrip() {
     if (PlannerState.isExampleTrip || !PlannerState.selectedPlace || !PlannerState.startDate || !PlannerState.endDate) return;
     if (!PlannerState.tripId) PlannerState.tripId = `trip_${Date.now()}`;
     const data = {};
-    TRIP_KEYS.forEach(k => { data[k] = PlannerState[k]; });
+    TRIP_KEYS.concat(LOOK_KEYS).forEach(k => { data[k] = PlannerState[k]; });
     const list = myTrips().filter(t => t.id !== PlannerState.tripId);
-    list.unshift({ id: PlannerState.tripId, name: tripPlacesText(), from: PlannerState.startDate, to: PlannerState.endDate, data: JSON.parse(JSON.stringify(data)) });
+    list.unshift({ id: PlannerState.tripId, name: tripPlacesText(), from: PlannerState.startDate, to: PlannerState.endDate, at: Date.now(), data: JSON.parse(JSON.stringify(data)) });
     writeTrips(list);
   }
   function clearTrip() {
@@ -169,7 +179,8 @@
     if (!trip) return;
     if (PlannerState.tripId !== id) keepTrip();
     clearTrip();
-    TRIP_KEYS.forEach(k => { if (trip.data[k] !== undefined) PlannerState[k] = trip.data[k]; });
+    const fresh = !(PlannerState.styles || []).length;
+    TRIP_KEYS.concat(fresh ? LOOK_KEYS : []).forEach(k => { if (trip.data[k] !== undefined) PlannerState[k] = trip.data[k]; });
     const past = trip.to < window.WeatherService.getLocalTodayYMD();
     syncUIFromState();
     openPlannerAtStep(trip.data.activities && trip.data.activities.length ? 7 : 3, {});
@@ -182,13 +193,11 @@
     box.hidden = !trips.length;
     if (!trips.length) return;
     const row = (t) => `<li><button type="button" class="trip-open" data-trip="${escapeHtml(t.id)}"><strong>${escapeHtml(t.name)}</strong><span>${escapeHtml(WS.formatShortDate(t.from))} to ${escapeHtml(WS.formatShortDate(t.to))}</span></button><button type="button" class="trip-x" data-trip="${escapeHtml(t.id)}" aria-label="Remove ${escapeHtml(t.name)}">×</button></li>`;
-    box.innerHTML = `<h2>My trips</h2><ul>${trips.map(row).join('')}</ul>`;
+    box.innerHTML = `<h2>Your trip history</h2><ul>${trips.map(row).join('')}</ul>`;
     box.querySelectorAll('.trip-open').forEach(b => b.addEventListener('click', () => openTrip(b.dataset.trip)));
     box.querySelectorAll('.trip-x').forEach(b => b.addEventListener('click', () => {
-      if (!window.confirm('Remove this trip from the list?')) return;
-      writeTrips(myTrips().filter(t => t.id !== b.dataset.trip));
-      if (PlannerState.tripId === b.dataset.trip) { clearTrip(); PlannerState.currentStep = 1; syncUIFromState(); persistPlannerState(); }
-      renderMyTrips();
+      if (!window.confirm('Delete this trip from your history?')) return;
+      removeTrips([b.dataset.trip]);
     }));
   }
 
@@ -229,7 +238,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=68" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=69" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -1397,6 +1406,7 @@
       deleteSavedBtn.addEventListener('click', async () => {
         if (!window.confirm('Delete everything you saved here: your model, your clothes and your trips?')) return;
         if (window.StorageService) await window.StorageService.clearAll();
+        if (window.Account) window.Account.forget();
         writeTrips([]);
         resetPlannerStateToFresh();
         updateSavedTripBanner();

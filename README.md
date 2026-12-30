@@ -25,6 +25,7 @@ Then it shows:
 - a packing list
 - what you still need to buy or borrow, with approximate prices in India and what your budget can cover
 - the whole plan as a PDF
+- a history of your trips, which you can open again or delete
 
 ## Privacy
 
