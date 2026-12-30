@@ -33,7 +33,7 @@
     me = { access: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, email: d.user.email };
     write(SESSION, me);
   }
-  function forget() { me = null; write(SESSION, null); write(GONE, null); }
+  function forget() { me = null; write(SESSION, null); write(GONE, null); lookForServer(); }
   async function token() {
     if (!me) throw Object.assign(new Error('signed out'), { status: 401 });
     if (me.until - Date.now() > 60000) return me.access;
