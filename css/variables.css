@@ -8,7 +8,7 @@
   --bg-peach-soft: #F6E5DA;         /* Soft Peach Accent Surface */
 
   /* Warm Terracotta, Coral & Earthy Olive Accents */
-  --accent-terracotta: #C25E35;     /* Primary Burnt Terracotta CTA & Italic Accent */
+  --accent-terracotta: #B7552D;     /* Primary Burnt Terracotta CTA & Italic Accent */
   --accent-terracotta-hover: #A84C27;
   --accent-coral: #D4866B;          /* Muted Coral */
   --accent-peach: #E8C5B0;          /* Soft Peach */
@@ -16,7 +16,7 @@
   --accent-olive-soft: rgba(74, 93, 69, 0.11);
 
   /* Compatibility Aliases (maps legacy token names cleanly across modules) */
-  --accent-gold: #C25E35;
+  --accent-gold: #B7552D;
   --accent-gold-light: #A84C27;
   --accent-gold-muted: #9E6E52;
   --accent-gold-glow: rgba(194, 94, 53, 0.15);
@@ -38,15 +38,15 @@
   /* Text & Editorial Ink */
   --text-primary: #1E241E;          /* Deep Charcoal-Olive Ink */
   --text-secondary: #534E46;        /* Warm Espresso-Taupe */
-  --text-muted: #7C756A;            /* Muted Warm Stone */
-  --text-gold: #C25E35;
+  --text-muted: #6F695F;            /* Muted Warm Stone */
+  --text-gold: #B7552D;
 
   /* Hairline Borders & Editorial Surfaces (Replacing Dark Glassmorphism) */
   --glass-bg: #FFFDF9;
   --glass-bg-hover: #FAF6EE;
   --glass-border: #E2D9CB;
-  --glass-border-hover: #C25E35;
-  --glass-border-active: #C25E35;
+  --glass-border-hover: #B7552D;
+  --glass-border-active: #B7552D;
   --glass-blur: none;
   --glass-blur-sm: none;
   --glass-inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);

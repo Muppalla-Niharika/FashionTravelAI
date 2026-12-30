@@ -129,6 +129,23 @@
   /* ========================================================================
      Destination Search (Photon Primary + Open-Meteo Fallback)
      ======================================================================== */
+  // A slow service must not keep people waiting without an answer. The answer is read within the time limit,
+  // and a broken connection gets one more try.
+  async function fetchWithin(url, ms, tries = 1) {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: stop.signal });
+      const data = res.ok ? await res.json() : null;
+      if (!res.ok && res.status >= 500 && tries > 1) throw new Error(`HTTP ${res.status}`);
+      return { ok: res.ok, status: res.status, json: async () => data };
+    } catch (err) {
+      if (tries > 1 && !stop.signal.aborted) return fetchWithin(url, ms, tries - 1);
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async function searchDestinations(query) {
     const trimmed = (query || '').trim();
     if (trimmed.length < 3) {
@@ -176,7 +193,7 @@
 
   async function searchPhoton(query) {
     const url = `${PHOTON_API_URL}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
-    const response = await fetch(url);
+    const response = await fetchWithin(url, 6000);
     if (!response.ok) {
       throw new Error(`Photon HTTP ${response.status}`);
     }
@@ -254,7 +271,7 @@
 
   async function searchOpenMeteoGeo(query) {
     const url = `${OPEN_METEO_GEO_URL}?name=${encodeURIComponent(query)}&count=10&language=en&format=json`;
-    const response = await fetch(url);
+    const response = await fetchWithin(url, 8000);
     if (!response.ok) {
       throw new Error(`Open-Meteo Geo HTTP ${response.status}`);
     }
@@ -320,7 +337,7 @@
   async function reverseGeocode(lat, lon) {
     try {
       const url = `${REVERSE_GEO_URL}?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
-      const response = await fetch(url);
+      const response = await fetchWithin(url, 8000);
       if (response.ok) {
         const data = await response.json();
         const city = data.city || data.locality || data.principalSubdivision || 'Your location';
@@ -370,7 +387,7 @@
       const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}&forecast_days=${days}` +
         '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum' +
         `&models=${FORECAST_MODELS.join(',')}&timezone=auto`;
-      const res = await fetch(url);
+      const res = await fetchWithin(url, 7000);
       if (!res.ok) return out;
       const d = (await res.json()).daily || {};
       (d.time || []).forEach((day, i) => {
@@ -412,7 +429,7 @@
     const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}` +
       `&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto`;
 
-    const [response, agreed] = await Promise.all([fetch(url), fetchModelAgreement(lat, lon, 2)]);
+    const [response, agreed] = await Promise.all([fetchWithin(url, 12000, 2), fetchModelAgreement(lat, lon, 2)]);
     if (!response.ok) {
       throw new Error(`Current weather failed: ${response.status}`);
     }
@@ -487,7 +504,7 @@
           `&timezone=auto`;
         requests.push(fetchModelAgreement(lat, lon, 16).then(m => { agreement = m; }));
         requests.push(
-          fetch(forecastUrl).then(async res => {
+          fetchWithin(forecastUrl, 15000, 2).then(async res => {
             if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
             forecastData = await res.json();
           })
@@ -506,7 +523,7 @@
           `&daily=weathercode,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,snowfall_sum,windspeed_10m_max` +
           `&timezone=auto`;
         requests.push(
-          fetch(archiveUrl).then(async res => {
+          fetchWithin(archiveUrl, 25000, 2).then(async res => {
             if (!res.ok) throw new Error(`Archive HTTP ${res.status}`);
             archiveData = await res.json();
           })
