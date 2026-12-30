@@ -1,58 +1,71 @@
-# FashionTravelAI — Pack Less. Travel Smarter.
+# FashionTravelAI
 
-A travel capsule-wardrobe planner: you enter your trip and your style, and it builds a packing plan with day-by-day outfits that fits your luggage limit.
+**Know the weather, know what to wear.**
 
-Built solo by **Muppalla Niharika** for a hackathon, 2026, with the help of an AI coding assistant (Antigravity), which I directed and edited.
+A travel outfit planner. You enter a place, your dates and your plans. It checks the weather and shows an outfit for each day, on a model that looks like you, using clothes you already own.
 
-**Live demo:** [https://muppalla-niharika.github.io/FashionTravelAI/](https://muppalla-niharika.github.io/FashionTravelAI/)
+**Live site:** https://muppalla-niharika.github.io/FashionTravelAI/
 
-> **Status: prototype.** A static website (HTML, CSS, JavaScript) with no backend, database or sign-in. Everything runs in the browser.
+Made by **Muppalla Niharika**, starting from a 2026 hackathon idea, with help from AI coding assistants (Antigravity and Claude). I chose the features, tested the site and decided what to change.
+
+> **Status:** working student project, still being improved. It is a static website: no server, no accounts and no database.
 
 ## What it does
 
-- **Landing page:** how it works, features, and an interactive capsule demo (Amalfi Coast, Tokyo, St. Moritz)
-- **Trip planner (10 steps):**
-  1. Profile: gender, height, size, fit, style tags, colours loved/avoided, optional photo for colour suggestions
-  2. Destination (search, or use current location)
-  3. Dates and number of pieces
-  4. Activities
-  5. Weather for the destination (Open-Meteo)
-  6. Dress codes
-  7. Your own wardrobe (upload photos or enter quantities)
-  8. Backup items (rain, socks, etc.)
-  9. Luggage size and optional airline weight limit
-  10. Summary, then generate the plan
-- **Result page:** day-by-day outfits, what to pack / not to pack, shopping gaps, backups, hygiene list, print/save, and an avatar preview of each day's look
-- **Privacy:** The project currently has no backend, database or user sign-in. Photo and camera processing behaviour has not yet been independently verified.
+1. **Your model:** face, skin, hair, size and body type
+2. **Your trip:** place search, dates and the weather for those dates
+3. **Your plans and style:** what you will do, the look you like, colours you love or avoid, with or without layering
+4. **Just in case:** optional extras
+5. **Your clothes:** add photos. The browser finds each piece, its name and its colour. A saree or lehenga is kept as one complete set
 
-## Tech stack
+Then it shows:
 
-HTML5 · CSS3 (5 stylesheets in `css/`) · Vanilla JavaScript (`js/`) · Open-Meteo weather API · Google Fonts · Unsplash images
+- an outfit for each plan of each day, with a button to change any piece
+- layers that suit the weather, or none if you turn layering off
+- a packing list
+- what you still need to buy or borrow, with approximate prices in India and what your budget can cover
+- the whole plan as a PDF
 
-## Run it
+## Privacy
 
-To run the project locally:
+Trips and photos stay in your own browser. Photos are read on your device and are never uploaded. See `privacy.html` for the services the site uses.
 
-1. Clone the repository:
-   `git clone https://github.com/Muppalla-Niharika/FashionTravelAI.git`
+## Built with
 
-2. Open the project folder:
-   `cd FashionTravelAI`
+HTML, CSS and plain JavaScript.
 
-3. Start the local server:
-   `python -m http.server 8000`
+| File | Job |
+| --- | --- |
+| `js/planner.js` | the 5 steps and the results page |
+| `js/recommendation-engine.js` | chooses and layers the outfits |
+| `js/weather-service.js` | place search and weather |
+| `js/avatar-preview.js` | draws the clothes on the model |
+| `js/wardrobe-vision.js`, `js/clothes-worker.js`, `js/clothes-core.js` | read clothes from photos |
+| `js/prices.js` | price ranges and what a budget can buy |
+| `js/colors.js` | colour names and matching |
+| `js/storage-service.js` | saves trips in the browser |
+| `js/main.js`, `js/stage.js`, `js/animations.js` | the front page |
 
-## Known limitations
+Services: Open-Meteo (weather), Photon by Komoot (place search), BigDataCloud (place name for "use my location"), Google Fonts, Transformers.js with models from Hugging Face.
 
-- Nothing is saved between visits; no sign-in
-- How the outfits are chosen: The outfit recommendation logic has not yet been independently documented or evaluated.
-- The numbers on the landing page (68% lighter, 6.4 kg) are sample values, not calculated
-- The avatar is a stylised illustration, not a body scan or realistic try-on
+## Run it on your computer
 
-## Planned
+```
+git clone https://github.com/Muppalla-Niharika/FashionTravelAI.git
+cd FashionTravelAI
+python -m http.server 8080
+```
 
-Sign-in and saved plan history · budget and shopping links · virtual try-on on a real photo · language and unit choice · more accurate outfit logic
+Then open http://localhost:8080. On Windows you can also double-click `Start website.bat`.
 
-## Author
+## Known limits
 
-Muppalla Niharika — B.Tech CSE (AI/ML), 3rd year · [GitHub](https://github.com/Muppalla-Niharika)
+- A photo of someone who already wears layers is read as one top.
+- Hair, hands or the edge of the photo can hide part of a garment. The site warns about this.
+- Prices are ranges checked in December 2026, not live prices.
+- Earrings, watches and gloves are listed but not drawn on the model.
+- The clothes reader uses the SegFormer clothes model, whose licence limits commercial use. It must be replaced or licensed before the site earns money.
+
+## Credits
+
+Place photos are credited in [CREDITS.md](CREDITS.md). The models and example outfit pictures are computer-made.
