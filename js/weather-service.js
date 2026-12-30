@@ -1,365 +1,924 @@
 /* ==========================================================================
-   Weather & Geocoding Service - FashionTravelAI
-   Integrates free, keyless Open-Meteo Geocoding & Forecast APIs
+   Real Weather & Place Search Service - FashionTravelAI
+   - Place Search: Photon (OSM) primary + Open-Meteo geocoding fallback
+   - Weather: Open-Meteo 16-day Daily Forecast + 10-Year Historical Archive
+   - Zero invented weather, zero silent fallbacks, exact local calendar dates
    ========================================================================== */
 
 (function () {
   'use strict';
 
-  const GEOCODING_API_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+  const PHOTON_API_URL = 'https://photon.komoot.io/api/';
+  const OPEN_METEO_GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
   const FORECAST_API_URL = 'https://api.open-meteo.com/v1/forecast';
+  const ARCHIVE_API_URL = 'https://archive-api.open-meteo.com/v1/archive';
   const REVERSE_GEO_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 
-  // Cache to prevent redundant network requests
   const geocodeCache = new Map();
   const weatherCache = new Map();
 
-  /**
-   * Search worldwide destinations using Open-Meteo Geocoding API
-   * @param {string} query - Destination search query (e.g. "Ooty", "Paris", "Tokyo")
-   * @returns {Promise<Array>} List of matching locations
-   */
-  async function searchDestinations(query) {
-    if (!query || query.trim().length < 2) return [];
+  // Travel-relevant place values from OSM / Photon
+  const ALLOWED_OSM_VALUES = new Set([
+    'city', 'town', 'village', 'hamlet', 'suburb', 'borough',
+    'island', 'islet', 'archipelago', 'state', 'province',
+    'region', 'county', 'district', 'locality', 'municipality',
+    'administrative', 'peninsula', 'coast', 'resort'
+  ]);
 
-    const cleanQuery = query.trim().toLowerCase();
-    if (geocodeCache.has(cleanQuery)) {
-      return geocodeCache.get(cleanQuery);
+  const DISALLOWED_OSM_KEYS = new Set([
+    'highway', 'shop', 'amenity', 'office', 'aeroway',
+    'railway', 'building', 'craft', 'industrial', 'landuse'
+  ]);
+
+  const REGION_VALUES = new Set([
+    'state', 'province', 'region', 'county', 'district', 'administrative'
+  ]);
+
+  /* ========================================================================
+     Local Calendar Date Helpers (Avoid UTC timezone off-by-one bugs)
+     ======================================================================== */
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatLocalYMD(date) {
+    if (!(date instanceof Date) || isNaN(date.getTime())) return '';
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  }
+
+  function getLocalTodayYMD() {
+    return formatLocalYMD(new Date());
+  }
+
+  function parseYMD(ymd) {
+    if (!ymd || typeof ymd !== 'string') return null;
+    const parts = ymd.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return null;
+    const d = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+    if (d.getFullYear() !== parts[0] || d.getMonth() !== parts[1] - 1 || d.getDate() !== parts[2]) {
+      return null;
+    }
+    return d;
+  }
+
+  function addDaysYMD(ymd, deltaDays) {
+    const d = parseYMD(ymd);
+    if (!d) return '';
+    d.setDate(d.getDate() + deltaDays);
+    return formatLocalYMD(d);
+  }
+
+  function countInclusiveDays(startYMD, endYMD) {
+    const s = parseYMD(startYMD);
+    const e = parseYMD(endYMD);
+    if (!s || !e) return 0;
+    const diff = Math.round((e.getTime() - s.getTime()) / 86400000);
+    return diff + 1;
+  }
+
+  function formatShortDate(ymd) {
+    const d = parseYMD(ymd);
+    if (!d) return '';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  function enumerateTripDates(startYMD, endYMD) {
+    const total = countInclusiveDays(startYMD, endYMD);
+    if (total < 1 || total > 30) return [];
+    const list = [];
+    for (let i = 0; i < total; i++) {
+      list.push(addDaysYMD(startYMD, i));
+    }
+    return list;
+  }
+
+  /* ========================================================================
+     Temperature Unit Formatting (°C / °F)
+     ======================================================================== */
+  function convertTemp(tempC, unit) {
+    if (tempC === null || tempC === undefined || isNaN(tempC)) return null;
+    if (unit === 'F') {
+      return Math.round((tempC * 9) / 5 + 32);
+    }
+    return Math.round(tempC);
+  }
+
+  function formatTempValue(tempC, unit) {
+    const v = convertTemp(tempC, unit);
+    if (v === null) return 'Not available';
+    return `${v}°${unit === 'F' ? 'F' : 'C'}`;
+  }
+
+  function formatTempShort(tempC, unit) {
+    const v = convertTemp(tempC, unit);
+    if (v === null) return 'n/a';
+    return `${v}°`;
+  }
+
+  function formatTempRange(lowC, highC, unit) {
+    const lo = convertTemp(lowC, unit);
+    const hi = convertTemp(highC, unit);
+    const sym = unit === 'F' ? '°F' : '°C';
+    if (lo === null && hi === null) return 'Not available';
+    if (lo === null) return `Up to ${hi}${sym}`;
+    if (hi === null) return `From ${lo}${sym}`;
+    if (lo === hi) return `${hi}${sym}`;
+    return `${lo} to ${hi}${sym}`;
+  }
+
+  /* ========================================================================
+     Destination Search (Photon Primary + Open-Meteo Fallback)
+     ======================================================================== */
+  async function searchDestinations(query) {
+    const trimmed = (query || '').trim();
+    if (trimmed.length < 3) {
+      return { status: 'too_short', source: null, results: [] };
+    }
+
+    const cacheKey = trimmed.toLowerCase();
+    if (geocodeCache.has(cacheKey)) {
+      return geocodeCache.get(cacheKey);
     }
 
     try {
-      const url = `${GEOCODING_API_URL}?name=${encodeURIComponent(query.trim())}&count=6&language=en&format=json`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Geocoding failed with status ${response.status}`);
+      const photonRes = await searchPhoton(trimmed);
+      if (photonRes.length > 0) {
+        const out = { status: 'ok', source: 'photon', attribution: '© OpenStreetMap contributors', results: photonRes };
+        geocodeCache.set(cacheKey, out);
+        return out;
       }
 
-      const data = await response.json();
-      if (!data.results || !data.results.length) {
-        return [];
+      // Photon returned 0 matching travel places — confirm with Open-Meteo or return empty
+      const omRes = await searchOpenMeteoGeo(trimmed).catch(() => null);
+      if (omRes && omRes.length > 0) {
+        const out = { status: 'ok', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: omRes };
+        geocodeCache.set(cacheKey, out);
+        return out;
       }
 
-      const formattedResults = data.results.map(item => {
-        const parts = [item.name];
-        if (item.admin1 && item.admin1 !== item.name) parts.push(item.admin1);
-        if (item.country) parts.push(item.country);
-
-        return {
-          id: item.id,
-          name: item.name,
-          admin1: item.admin1 || '',
-          country: item.country || '',
-          countryCode: item.country_code || '',
-          latitude: item.latitude,
-          longitude: item.longitude,
-          elevation: item.elevation,
-          timezone: item.timezone || 'auto',
-          displayName: parts.join(', '),
-          shortName: `${item.name}, ${item.country || ''}`.trim()
-        };
-      });
-
-      geocodeCache.set(cleanQuery, formattedResults);
-      return formattedResults;
-    } catch (err) {
-      console.warn('FashionTravelAI: Destination geocoding network error:', err);
-      return [];
+      const emptyOut = { status: 'empty', source: 'photon', attribution: '© OpenStreetMap contributors', results: [] };
+      geocodeCache.set(cacheKey, emptyOut);
+      return emptyOut;
+    } catch (photonErr) {
+      try {
+        const omRes = await searchOpenMeteoGeo(trimmed);
+        if (omRes.length > 0) {
+          const out = { status: 'ok', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: omRes };
+          geocodeCache.set(cacheKey, out);
+          return out;
+        }
+        return { status: 'empty', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: [] };
+      } catch (omErr) {
+        return { status: 'error', source: null, attribution: '', results: [] };
+      }
     }
   }
 
-  /**
-   * Reverse-geocode coordinates into readable city and country
-   * @param {number} lat - Latitude
-   * @param {number} lon - Longitude
-   * @returns {Promise<Object>}
-   */
+  async function searchPhoton(query) {
+    const url = `${PHOTON_API_URL}?q=${encodeURIComponent(query)}&limit=10&lang=en`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Photon HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    const features = Array.isArray(data.features) ? data.features : [];
+    const qLower = query.toLowerCase();
+
+    const mapped = [];
+    for (const feat of features) {
+      const props = feat.properties || {};
+      const coords = feat.geometry && Array.isArray(feat.geometry.coordinates) ? feat.geometry.coordinates : null;
+      if (!coords || coords.length < 2) continue;
+
+      const osmKey = String(props.osm_key || '').toLowerCase();
+      const osmVal = String(props.osm_value || props.type || '').toLowerCase();
+
+      if (DISALLOWED_OSM_KEYS.has(osmKey)) continue;
+
+      const isAllowedKey = osmKey === 'place' || osmKey === 'boundary' || osmKey === 'natural' || osmKey === 'tourism';
+      const isAllowedValue = ALLOWED_OSM_VALUES.has(osmVal);
+      if (!isAllowedKey && !isAllowedValue) continue;
+      if (osmKey === 'tourism' && !isAllowedValue) continue;
+      if (osmKey === 'natural' && !['island', 'islet', 'archipelago', 'peninsula', 'coast', 'bay'].includes(osmVal)) continue;
+
+      const name = (props.name || '').trim();
+      if (!name) continue;
+
+      const state = (props.state || props.county || '').trim();
+      const country = (props.country || '').trim();
+      const parts = [name];
+      if (state && state.toLowerCase() !== name.toLowerCase()) parts.push(state);
+      if (country && country.toLowerCase() !== name.toLowerCase() && country.toLowerCase() !== state.toLowerCase()) {
+        parts.push(country);
+      }
+
+      const nameLower = name.toLowerCase();
+      let rankScore = 0;
+      if (nameLower === qLower) rankScore += 300;
+      else if (nameLower.startsWith(qLower)) rankScore += 120;
+      else if (nameLower.includes(qLower)) rankScore += 40;
+
+      if (osmVal === 'city') rankScore += 90;
+      else if (osmVal === 'state' || osmVal === 'region' || osmVal === 'province') rankScore += 85;
+      else if (osmVal === 'island' || osmVal === 'archipelago') rankScore += 75;
+      else if (osmVal === 'town') rankScore += 70;
+      else if (osmVal === 'administrative') rankScore += 60;
+      else if (osmVal === 'county' || osmVal === 'district') rankScore += 40;
+      else if (osmVal === 'village') rankScore += 25;
+
+      const isRegion = REGION_VALUES.has(osmVal) ||
+        nameLower.includes('coast') ||
+        nameLower.includes('region') ||
+        (state && state.toLowerCase() === nameLower && !props.city);
+
+      mapped.push({
+        id: props.osm_id || `${coords[1].toFixed(3)},${coords[0].toFixed(3)}`,
+        name,
+        state,
+        country,
+        countryCode: props.countrycode || '',
+        type: osmVal || 'place',
+        isRegion: Boolean(isRegion),
+        latitude: Number(coords[1]),
+        longitude: Number(coords[0]),
+        displayName: parts.join(', '),
+        shortName: country ? `${name}, ${country}` : name,
+        source: '© OpenStreetMap contributors',
+        _score: rankScore
+      });
+    }
+
+    mapped.sort((a, b) => b._score - a._score);
+    return deduplicatePlaces(mapped).slice(0, 8);
+  }
+
+  async function searchOpenMeteoGeo(query) {
+    const url = `${OPEN_METEO_GEO_URL}?name=${encodeURIComponent(query)}&count=10&language=en&format=json`;
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Open-Meteo Geo HTTP ${response.status}`);
+    }
+    const data = await response.json();
+    const rows = Array.isArray(data.results) ? data.results : [];
+    const qLower = query.toLowerCase();
+
+    const mapped = rows
+      .filter(item => {
+        const fc = String(item.feature_code || '');
+        // Hide airports (AIRP), stations, etc., allow populated places (PPL*), regions (ADM*) and islands (ISL)
+        return !fc || fc.startsWith('PPL') || fc.startsWith('ADM') || fc.startsWith('ISL') || fc.startsWith('RGN');
+      })
+      .map(item => {
+        const name = (item.name || '').trim();
+        const state = (item.admin1 || '').trim();
+        const country = (item.country || '').trim();
+        const parts = [name];
+        if (state && state.toLowerCase() !== name.toLowerCase()) parts.push(state);
+        if (country && country.toLowerCase() !== name.toLowerCase()) parts.push(country);
+
+        const fc = String(item.feature_code || '');
+        const isRegion = fc.startsWith('ADM') || fc.startsWith('RGN');
+        const popBoost = item.population ? Math.min(80, Math.log10(Math.max(10, item.population)) * 12) : 10;
+        const exactBoost = name.toLowerCase() === qLower ? 250 : (name.toLowerCase().startsWith(qLower) ? 100 : 20);
+
+        return {
+          id: item.id,
+          name,
+          state,
+          country,
+          countryCode: item.country_code || '',
+          type: isRegion ? 'region' : 'city',
+          isRegion,
+          latitude: Number(item.latitude),
+          longitude: Number(item.longitude),
+          displayName: parts.join(', '),
+          shortName: country ? `${name}, ${country}` : name,
+          source: 'Open-Meteo Geocoding',
+          _score: exactBoost + popBoost
+        };
+      })
+      .sort((a, b) => b._score - a._score);
+
+    return deduplicatePlaces(mapped).slice(0, 8);
+  }
+
+  function deduplicatePlaces(places) {
+    const seen = new Set();
+    const out = [];
+    for (const p of places) {
+      const key = `${p.name.toLowerCase()}|${(p.state || '').toLowerCase()}|${(p.country || '').toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(p);
+    }
+    return out;
+  }
+
+  /* ========================================================================
+     Reverse Geocoding ("Use my current location")
+     ======================================================================== */
   async function reverseGeocode(lat, lon) {
     try {
       const url = `${REVERSE_GEO_URL}?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
       const response = await fetch(url);
       if (response.ok) {
         const data = await response.json();
-        const city = data.city || data.locality || data.principalSubdivision || 'Current Location';
+        const city = data.city || data.locality || data.principalSubdivision || 'Your location';
+        const state = data.principalSubdivision && data.principalSubdivision !== city ? data.principalSubdivision : '';
         const country = data.countryName || '';
-        const displayName = country ? `${city}, ${country}` : city;
+        const parts = [city];
+        if (state) parts.push(state);
+        if (country) parts.push(country);
 
         return {
-          city,
+          name: city,
+          state,
           country,
-          displayName,
+          isRegion: false,
+          displayName: parts.join(', '),
           latitude: lat,
           longitude: lon
         };
       }
     } catch (err) {
-      console.warn('FashionTravelAI: Reverse geocode error:', err);
     }
 
     return {
-      city: 'Current Location',
+      name: 'Your current area',
+      state: '',
       country: '',
-      displayName: `Location (${lat.toFixed(2)}, ${lon.toFixed(2)})`,
+      isRegion: false,
+      displayName: 'Your current area',
       latitude: lat,
       longitude: lon
     };
   }
 
-  /**
-   * Fetch real weather telemetry for coordinates and trip dates
-   * @param {number} lat - Latitude
-   * @param {number} lon - Longitude
-   * @param {string} startDate - YYYY-MM-DD
-   * @param {string} endDate - YYYY-MM-DD
-   * @returns {Promise<Object>}
-   */
-  async function fetchTripWeather(lat, lon, startDate, endDate) {
-    const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${startDate},${endDate}`;
+  /* ========================================================================
+     Today's Real Weather (for Front Page 3 Places)
+     ======================================================================== */
+  // One forecast can be wrong about rain, so five weather centres are compared.
+  const FORECAST_MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless', 'gem_seamless', 'ukmo_seamless'];
+  const median = (list) => {
+    const s = list.slice().sort((a, b) => a - b), m = s.length >> 1;
+    return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null;
+  };
+
+  async function fetchModelAgreement(lat, lon, days) {
+    const out = new Map();
+    try {
+      const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}&forecast_days=${days}` +
+        '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum' +
+        `&models=${FORECAST_MODELS.join(',')}&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) return out;
+      const d = (await res.json()).daily || {};
+      (d.time || []).forEach((day, i) => {
+        const read = (name) => FORECAST_MODELS.map(m => validNumOrNull(d[`${name}_${m}`] && d[`${name}_${m}`][i])).filter(v => v !== null);
+        const prob = read('precipitation_probability_max'), mm = read('precipitation_sum');
+        const hi = read('temperature_2m_max'), lo = read('temperature_2m_min');
+        out.set(day, {
+          rainProb: prob.length >= 2 ? computeAverage(prob) : null,
+          precipMm: mm.length >= 2 ? median(mm) : null,
+          maxTempC: hi.length >= 3 ? median(hi) : null,
+          minTempC: lo.length >= 3 ? median(lo) : null,
+          sources: Math.max(prob.length, mm.length)
+        });
+      });
+    } catch (e) {
+    }
+    return out;
+  }
+
+  // How wet the day really is: the chance and the amount together
+  function rainLevel(prob, mm) {
+    if (prob === null && mm === null) return 'none';
+    const p = prob === null ? (mm >= 1 ? 60 : 0) : prob;
+    const amount = mm === null ? (p >= 60 ? 3 : 0.5) : mm;
+    if (amount >= 12 && p >= 40) return 'heavy';
+    if (amount >= 5 && p >= 40) return 'rain';
+    if ((p >= 45 && amount >= 0.6) || (amount >= 2.5 && p >= 35)) return 'light';
+    return p >= 25 ? 'chance' : 'none';
+  }
+  const RAIN_WORDS = { heavy: 'Heavy rain', rain: 'Rain', light: 'Light showers', chance: 'Small chance of a shower', none: 'Dry' };
+
+  async function fetchCurrentPlaceWeather(lat, lon) {
+    const todayYMD = getLocalTodayYMD();
+    const cacheKey = `now:${lat.toFixed(3)},${lon.toFixed(3)},${todayYMD}`;
     if (weatherCache.has(cacheKey)) {
       return weatherCache.get(cacheKey);
     }
 
-    try {
-      // Check if dates fall within Open-Meteo's 16-day forecast horizon
-      const today = new Date();
-      const todayStr = today.toISOString().split('T')[0];
-      const maxForecastDate = new Date(today);
-      maxForecastDate.setDate(today.getDate() + 15);
+    const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}` +
+      `&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto`;
 
-      const tripStart = new Date(startDate || todayStr);
-      const isWithinForecastWindow = tripStart <= maxForecastDate;
-
-      // Call Open-Meteo 16-day forecast
-      const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}` +
-        `&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max` +
-        `&hourly=temperature_2m,relativehumidity_2m,apparent_temperature,precipitation_probability,weathercode,windspeed_10m` +
-        `&timezone=auto`;
-
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Weather API failed with status ${response.status}`);
-      }
-
-      const data = await response.json();
-      const processed = processWeatherData(data, startDate, endDate, isWithinForecastWindow);
-      weatherCache.set(cacheKey, processed);
-      return processed;
-    } catch (err) {
-      console.warn('FashionTravelAI: Weather fetch error, using robust fallback telemetry:', err);
-      return generateFallbackWeather(lat, lon, startDate, endDate);
+    const [response, agreed] = await Promise.all([fetch(url), fetchModelAgreement(lat, lon, 2)]);
+    if (!response.ok) {
+      throw new Error(`Current weather failed: ${response.status}`);
     }
-  }
-
-  /**
-   * Process raw Open-Meteo response into structured capsule telemetry
-   */
-  function processWeatherData(data, startDate, endDate, isWithinForecastWindow) {
+    const data = await response.json();
+    const current = data.current_weather || {};
     const daily = data.daily || {};
-    const dates = daily.time || [];
-    const maxTemps = daily.temperature_2m_max || [];
-    const minTemps = daily.temperature_2m_min || [];
-    const rainProbs = daily.precipitation_probability_max || [];
-    const weatherCodes = daily.weathercode || [];
-    const windSpeeds = daily.windspeed_10m_max || [];
 
-    const hourly = data.hourly || {};
-    const hourlyApparent = hourly.apparent_temperature || [];
-    const hourlyHumidity = hourly.relativehumidity_2m || [];
+    const tempC = typeof current.temperature === 'number'
+      ? Math.round(current.temperature)
+      : (Array.isArray(daily.temperature_2m_max) && typeof daily.temperature_2m_max[0] === 'number' ? Math.round(daily.temperature_2m_max[0]) : null);
 
-    // Filter indices that overlap with trip dates if available
-    let targetIndices = [];
-    if (startDate && endDate) {
-      targetIndices = dates.map((d, idx) => (d >= startDate && d <= endDate ? idx : -1)).filter(i => i !== -1);
-    }
+    const code = typeof current.weathercode === 'number'
+      ? current.weathercode
+      : (Array.isArray(daily.weathercode) ? daily.weathercode[0] : null);
 
-    // Default to first 5-7 days if trip dates don't overlap with the 16-day forecast
-    if (!targetIndices.length) {
-      targetIndices = dates.slice(0, Math.min(dates.length, 7)).map((_, idx) => idx);
-    }
-
-    // Compute averages across target days
-    const avgMax = computeAverage(targetIndices.map(i => maxTemps[i]));
-    const avgMin = computeAverage(targetIndices.map(i => minTemps[i]));
-    const avgRain = Math.round(computeAverage(targetIndices.map(i => rainProbs[i] ?? 15)));
-    const avgWind = Math.round(computeAverage(targetIndices.map(i => windSpeeds[i] ?? 12)));
-    const avgHumidity = Math.round(computeAverage(hourlyHumidity.slice(0, targetIndices.length * 24)));
-    const avgFeelsLike = Math.round(computeAverage(hourlyApparent.slice(0, targetIndices.length * 24)) || avgMax);
-
-    // Dominant weather code
-    const targetCodes = targetIndices.map(i => weatherCodes[i] || 0);
-    const dominantCode = findMostFrequent(targetCodes) || targetCodes[0] || 0;
-    const conditionInfo = wmoToCondition(dominantCode);
-
-    // Build day-by-day forecast cards
-    const dailyForecasts = targetIndices.map(i => {
-      const dateStr = dates[i];
-      const dateObj = new Date(dateStr + 'T00:00:00');
-      const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-      const monthDay = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const code = weatherCodes[i] || 0;
-      const cond = wmoToCondition(code);
-
-      return {
-        date: dateStr,
-        dayName,
-        monthDay,
-        maxTemp: Math.round(maxTemps[i]),
-        minTemp: Math.round(minTemps[i]),
-        rainProb: rainProbs[i] != null ? rainProbs[i] : 10,
-        windSpeed: Math.round(windSpeeds[i] || 12),
-        condition: cond.text,
-        wmoCode: code,
-        iconSvg: cond.iconSvg
-      };
-    });
-
-    const weatherPayload = {
-      isLiveForecast: isWithinForecastWindow,
-      isRealData: true,
-      statusLabel: isWithinForecastWindow ? 'Live Forecast Verified' : 'Seasonal Climate Estimate',
-      temp: Math.round(avgMax),
-      feelsLike: avgFeelsLike,
-      condition: conditionInfo.text,
-      iconSvg: conditionInfo.iconSvg,
-      rainProb: `${avgRain}%`,
-      humidity: `${avgHumidity || 55}%`,
-      wind: `${avgWind} km/h`,
-      dayTemp: `${Math.round(avgMax)}°C`,
-      nightTemp: `${Math.round(avgMin)}°C`,
-      dailyForecasts,
-      hints: []
-    };
-
-    weatherPayload.hints = generateWeatherHints(weatherPayload);
-    weatherPayload.advice = weatherPayload.hints[0] || 'Pack balanced day-to-night layers.';
-
-    return weatherPayload;
-  }
-
-  /**
-   * Robust fallback weather if offline or remote coordinates
-   */
-  function generateFallbackWeather(lat, lon, startDate, endDate) {
-    let temp = 22;
-    let minTemp = 15;
-    let rainProb = 20;
-    let condition = 'Pleasant Sun & Breeze';
-
-    if (lat > 50 || lat < -40) {
-      temp = 12;
-      minTemp = 6;
-      condition = 'Crisp Cool Air';
-    } else if (Math.abs(lat) < 20) {
-      temp = 31;
-      minTemp = 24;
-      condition = 'Tropical Warmth';
-    }
+    const cond = wmoToCondition(code);
+    const second = agreed.get(Array.isArray(daily.time) ? daily.time[0] : todayYMD);
+    const rainProb = second && second.rainProb !== null ? Math.round(second.rainProb) : Array.isArray(daily.precipitation_probability_max) && typeof daily.precipitation_probability_max[0] === 'number'
+      ? daily.precipitation_probability_max[0]
+      : null;
 
     const payload = {
-      isLiveForecast: false,
-      isRealData: false,
-      statusLabel: 'Climate Model Baseline',
-      temp,
-      feelsLike: temp,
-      condition,
-      iconSvg: getSunIcon(),
-      rainProb: `${rainProb}%`,
-      humidity: '58%',
-      wind: '14 km/h',
-      dayTemp: `${temp}°C`,
-      nightTemp: `${minTemp}°C`,
-      dailyForecasts: [],
-      hints: []
+      tempC,
+      highC: Array.isArray(daily.temperature_2m_max) && typeof daily.temperature_2m_max[0] === 'number' ? Math.round(daily.temperature_2m_max[0]) : null,
+      lowC: Array.isArray(daily.temperature_2m_min) && typeof daily.temperature_2m_min[0] === 'number' ? Math.round(daily.temperature_2m_min[0]) : null,
+      rainProb,
+      wmoCode: code,
+      condition: cond.text,
+      iconSvg: cond.iconSvg
     };
 
-    payload.hints = generateWeatherHints(payload);
-    payload.advice = payload.hints[0];
+    weatherCache.set(cacheKey, payload);
     return payload;
   }
 
-  /**
-   * Rule-based clothing hints engine analyzing live weather telemetry
-   * @param {Object} weather - Structured weather data
-   * @returns {Array<string>} Rule-based recommendations
-   */
-  function generateWeatherHints(weather) {
-    const hints = [];
-    const temp = weather.temp;
-    const nightTemp = parseInt(weather.nightTemp, 10) || temp - 6;
-    const rainNum = parseInt(weather.rainProb, 10) || 0;
-    const windNum = parseInt(weather.wind, 10) || 0;
-
-    // Cold / Alpine
-    if (temp <= 8 || nightTemp <= 4) {
-      hints.push('Sub-zero / alpine chill expected. Pack heavy thermal base layers, cashmere knitwear, and wind-resistant outerwear.');
-    } else if (temp <= 15 || nightTemp <= 10) {
-      hints.push('Layering recommended. Pack tailored knitwear, an unstructured wool blazer or a lightweight trench for crisp mornings and evenings.');
+  /* ========================================================================
+     Unified Trip Weather (16-day Forecast + 10-Year Historical Archive)
+     ======================================================================== */
+  async function fetchTripWeather(lat, lon, startDate, endDate, options) {
+    if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) {
+      return { error: true, message: "We couldn't get the weather. Try again." };
     }
 
-    // Rain / Precipitation
-    if (rainNum >= 45 || weather.condition.toLowerCase().includes('rain') || weather.condition.toLowerCase().includes('drizzle')) {
-      hints.push(`Rain likely (${weather.rainProb} probability). Water-repellent outerwear, quick-dry fabrics, and a compact umbrella are recommended.`);
+    const tripDates = enumerateTripDates(startDate, endDate);
+    if (!tripDates.length) {
+      return { error: true, message: 'Please choose valid start and end dates.' };
     }
 
-    // Warm / Tropical
-    if (temp >= 27) {
-      hints.push(`High daytime temperatures (${temp}°C). Prioritize ultra-breathable linen separates, silk-blend base layers, and UV protection.`);
+    const bypassCache = Boolean(options && options.forceRefresh);
+    const cacheKey = `trip:${Number(lat).toFixed(3)},${Number(lon).toFixed(3)},${startDate},${endDate}`;
+    if (!bypassCache && weatherCache.has(cacheKey)) {
+      return weatherCache.get(cacheKey);
     }
 
-    // High Wind
-    if (windNum >= 22) {
-      hints.push(`Breezy conditions (${weather.wind}). A structured outer shell or high-collar jacket will prevent thermal wind chill.`);
-    }
+    const localToday = getLocalTodayYMD();
+    const forecastMaxYMD = addDaysYMD(localToday, 15);
 
-    // Mild / General
-    if (hints.length === 0) {
-      hints.push('Mild and predictable climate. Prioritize versatile day-to-night capsule pieces that adapt seamlessly between walking tours and dining.');
-    }
+    const forecastDates = tripDates.filter(d => d <= forecastMaxYMD);
+    const archiveDates = tripDates.filter(d => d > forecastMaxYMD);
 
-    return hints;
+    try {
+      const requests = [];
+      let forecastData = null;
+      let archiveData = null;
+      let agreement = new Map();
+
+      if (forecastDates.length > 0) {
+        const forecastUrl = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}` +
+          `&forecast_days=16` +
+          `&daily=weathercode,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_probability_max,precipitation_sum,snowfall_sum,windspeed_10m_max` +
+          `&hourly=relativehumidity_2m,temperature_2m` +
+          `&timezone=auto`;
+        requests.push(fetchModelAgreement(lat, lon, 16).then(m => { agreement = m; }));
+        requests.push(
+          fetch(forecastUrl).then(async res => {
+            if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
+            forecastData = await res.json();
+          })
+        );
+      }
+
+      if (archiveDates.length > 0) {
+        const archiveEnd = addDaysYMD(localToday, -5);
+        const archiveStartDateObj = parseYMD(archiveEnd);
+        archiveStartDateObj.setFullYear(archiveStartDateObj.getFullYear() - 10);
+        archiveStartDateObj.setDate(archiveStartDateObj.getDate() - 3);
+        const archiveStart = formatLocalYMD(archiveStartDateObj);
+
+        const archiveUrl = `${ARCHIVE_API_URL}?latitude=${lat}&longitude=${lon}` +
+          `&start_date=${archiveStart}&end_date=${archiveEnd}` +
+          `&daily=weathercode,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,precipitation_sum,snowfall_sum,windspeed_10m_max` +
+          `&timezone=auto`;
+        requests.push(
+          fetch(archiveUrl).then(async res => {
+            if (!res.ok) throw new Error(`Archive HTTP ${res.status}`);
+            archiveData = await res.json();
+          })
+        );
+      }
+
+      await Promise.all(requests);
+
+      const forecastMap = buildForecastDayMap(forecastData);
+      forecastMap.forEach((rec, day) => {
+        const a = agreement.get(day);
+        if (!a) return;
+        ['rainProb', 'precipMm', 'maxTempC', 'minTempC'].forEach(k => { if (a[k] !== null) rec[k] = a[k]; });
+        rec.sources = a.sources;
+      });
+      const archiveByMonthDay = buildArchiveMonthDayMap(archiveData);
+
+      const dailyForecasts = tripDates.map((ymd, index) => {
+        if (ymd <= forecastMaxYMD) {
+          return buildForecastDayEntry(ymd, index + 1, forecastMap.get(ymd));
+        }
+        return buildHistoricalDayEntry(ymd, index + 1, archiveByMonthDay);
+      });
+
+      const validDataDays = dailyForecasts.filter(d => d.maxTempC !== null || d.minTempC !== null);
+      if (validDataDays.length === 0) {
+        return { error: true, message: "We couldn't get the weather. Try again." };
+      }
+
+      const unified = buildUnifiedWeatherPayload(dailyForecasts, forecastDates.length > 0, archiveDates.length > 0);
+      weatherCache.set(cacheKey, unified);
+      return unified;
+    } catch (err) {
+      return { error: true, message: "We couldn't get the weather. Try again." };
+    }
   }
 
-  /**
-   * WMO Weather Code Mapping to Luxury Typography and Icons
-   */
+  function buildForecastDayMap(data) {
+    const map = new Map();
+    if (!data || !data.daily || !Array.isArray(data.daily.time)) return map;
+
+    const d = data.daily;
+    const hourly = data.hourly || {};
+    const hourlyTimes = Array.isArray(hourly.time) ? hourly.time : [];
+    const hourlyHum = Array.isArray(hourly.relativehumidity_2m) ? hourly.relativehumidity_2m : [];
+
+    // Group hourly humidity by YYYY-MM-DD
+    const humByDate = new Map();
+    for (let h = 0; h < hourlyTimes.length; h++) {
+      const val = hourlyHum[h];
+      if (typeof val !== 'number' || isNaN(val)) continue;
+      const dayKey = String(hourlyTimes[h]).slice(0, 10);
+      if (!humByDate.has(dayKey)) humByDate.set(dayKey, []);
+      humByDate.get(dayKey).push(val);
+    }
+
+    // Temperature in the morning, through the day and in the evening
+    const hourlyTemp = Array.isArray(hourly.temperature_2m) ? hourly.temperature_2m : [];
+    const partsByDate = new Map();
+    for (let h = 0; h < hourlyTimes.length; h++) {
+      if (typeof hourlyTemp[h] !== 'number') continue;
+      const day = String(hourlyTimes[h]).slice(0, 10), hr = Number(String(hourlyTimes[h]).slice(11, 13));
+      const part = hr >= 6 && hr < 11 ? 'morning' : (hr >= 11 && hr < 18 ? 'day' : (hr >= 18 && hr <= 23 ? 'evening' : null));
+      if (!part) continue;
+      if (!partsByDate.has(day)) partsByDate.set(day, { morning: [], day: [], evening: [] });
+      partsByDate.get(day)[part].push(hourlyTemp[h]);
+    }
+
+    for (let i = 0; i < d.time.length; i++) {
+      const dateStr = d.time[i];
+      const pt = partsByDate.get(dateStr);
+      const humList = humByDate.get(dateStr) || [];
+      const humAvg = humList.length ? Math.round(computeAverage(humList)) : null;
+
+      map.set(dateStr, {
+        maxTempC: validNumOrNull(d.temperature_2m_max && d.temperature_2m_max[i]),
+        minTempC: validNumOrNull(d.temperature_2m_min && d.temperature_2m_min[i]),
+        feelsMaxC: validNumOrNull(d.apparent_temperature_max && d.apparent_temperature_max[i]),
+        feelsMinC: validNumOrNull(d.apparent_temperature_min && d.apparent_temperature_min[i]),
+        rainProb: validNumOrNull(d.precipitation_probability_max && d.precipitation_probability_max[i]),
+        precipMm: validNumOrNull(d.precipitation_sum && d.precipitation_sum[i]),
+        snowfallCm: validNumOrNull(d.snowfall_sum && d.snowfall_sum[i]),
+        windKmh: validNumOrNull(d.windspeed_10m_max && d.windspeed_10m_max[i]),
+        wmoCode: validNumOrNull(d.weathercode && d.weathercode[i]),
+        parts: pt && pt.day.length ? {
+          morning: Math.round(computeAverage(pt.morning.length ? pt.morning : pt.day)),
+          day: Math.round(Math.max(...pt.day)),
+          evening: Math.round(computeAverage(pt.evening.length ? pt.evening : pt.day))
+        } : null,
+        humidity: humAvg
+      });
+    }
+    return map;
+  }
+
+  function buildForecastDayEntry(ymd, dayNumber, rec) {
+    const dateObj = parseYMD(ymd);
+    const dayName = dateObj ? dateObj.toLocaleDateString('en-US', { weekday: 'short' }) : '';
+    const monthDay = dateObj ? dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ymd;
+
+    if (!rec) {
+      return {
+        dayNumber,
+        date: ymd,
+        dayName,
+        monthDay,
+        sourceType: 'forecast',
+        sourceLabel: 'Forecast',
+        maxTempC: null,
+        minTempC: null,
+        feelsLikeC: null,
+        rainProb: null,
+        snowProb: null,
+        snowfallCm: null,
+        precipMm: null,
+        windKmh: null,
+        humidity: null,
+        wmoCode: null,
+        condition: 'Not available',
+        summaryPhrase: 'Not available',
+        rainLikely: false,
+        snowLikely: false,
+        iconSvg: getCloudIcon()
+      };
+    }
+
+    const snowLikely = (rec.snowfallCm !== null && rec.snowfallCm > 0.2) ||
+      [71, 73, 75, 77, 85, 86].includes(rec.wmoCode);
+    const level = snowLikely ? 'none' : rainLevel(rec.rainProb, rec.precipMm);
+    const rainLikely = ['light', 'rain', 'heavy'].includes(level);
+    const cond = snowLikely ? wmoToCondition(rec.wmoCode)
+      : (rainLikely ? { text: RAIN_WORDS[level], iconSvg: getRainIcon() }
+        : (rec.wmoCode > 50 ? { text: level === 'chance' ? RAIN_WORDS.chance : 'Partly cloudy', iconSvg: getCloudSunIcon() } : wmoToCondition(rec.wmoCode)));
+
+    const feels = rec.feelsMaxC !== null ? Math.round(rec.feelsMaxC) : (rec.maxTempC !== null ? Math.round(rec.maxTempC) : null);
+
+    return {
+      dayNumber,
+      date: ymd,
+      dayName,
+      monthDay,
+      sourceType: 'forecast',
+      sourceLabel: 'Forecast',
+      maxTempC: rec.maxTempC !== null ? Math.round(rec.maxTempC) : null,
+      minTempC: rec.minTempC !== null ? Math.round(rec.minTempC) : null,
+      maxTemp: rec.maxTempC !== null ? Math.round(rec.maxTempC) : null,
+      minTemp: rec.minTempC !== null ? Math.round(rec.minTempC) : null,
+      feelsLikeC: feels,
+      rainProb: rec.rainProb !== null ? Math.round(rec.rainProb) : null,
+      snowProb: snowLikely ? (rec.rainProb !== null ? Math.round(rec.rainProb) : 60) : 0,
+      snowfallCm: rec.snowfallCm,
+      precipMm: rec.precipMm,
+      windKmh: rec.windKmh !== null ? Math.round(rec.windKmh) : null,
+      humidity: rec.humidity,
+      wmoCode: rec.wmoCode,
+      condition: cond.text,
+      summaryPhrase: cond.text,
+      rainLikely,
+      rainLevel: level,
+      sources: rec.sources || 1,
+      rainWords: snowLikely ? 'Snow' : RAIN_WORDS[level],
+      parts: rec.parts || null,
+      snowLikely,
+      iconSvg: cond.iconSvg
+    };
+  }
+
+  function buildArchiveMonthDayMap(data) {
+    const map = new Map();
+    if (!data || !data.daily || !Array.isArray(data.daily.time)) return map;
+
+    const d = data.daily;
+    for (let i = 0; i < d.time.length; i++) {
+      const mmdd = String(d.time[i]).slice(5);
+      if (!map.has(mmdd)) map.set(mmdd, []);
+      map.get(mmdd).push({
+        maxTempC: validNumOrNull(d.temperature_2m_max && d.temperature_2m_max[i]),
+        minTempC: validNumOrNull(d.temperature_2m_min && d.temperature_2m_min[i]),
+        feelsMaxC: validNumOrNull(d.apparent_temperature_max && d.apparent_temperature_max[i]),
+        precipMm: validNumOrNull(d.precipitation_sum && d.precipitation_sum[i]),
+        snowfallCm: validNumOrNull(d.snowfall_sum && d.snowfall_sum[i]),
+        windKmh: validNumOrNull(d.windspeed_10m_max && d.windspeed_10m_max[i]),
+        wmoCode: validNumOrNull(d.weathercode && d.weathercode[i])
+      });
+    }
+    return map;
+  }
+
+  function buildHistoricalDayEntry(ymd, dayNumber, archiveMap) {
+    const dateObj = parseYMD(ymd);
+    const dayName = dateObj ? dateObj.toLocaleDateString('en-US', { weekday: 'short' }) : '';
+    const monthDay = dateObj ? dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ymd;
+    const mmdd = ymd.slice(5);
+
+    let samples = archiveMap.get(mmdd) || [];
+    if (mmdd === '02-29' && samples.length < 2) {
+      samples = [...samples, ...(archiveMap.get('02-28') || []), ...(archiveMap.get('03-01') || [])];
+    }
+
+    if (!samples.length) {
+      return buildForecastDayEntry(ymd, dayNumber, null);
+    }
+
+    const maxList = samples.map(s => s.maxTempC).filter(v => v !== null);
+    const minList = samples.map(s => s.minTempC).filter(v => v !== null);
+    const feelsList = samples.map(s => s.feelsMaxC).filter(v => v !== null);
+    const windList = samples.map(s => s.windKmh).filter(v => v !== null);
+    const precipList = samples.map(s => s.precipMm).filter(v => v !== null);
+    const snowList = samples.map(s => s.snowfallCm).filter(v => v !== null);
+    const codesList = samples.map(s => s.wmoCode).filter(v => v !== null);
+
+    const avgMaxC = maxList.length ? Math.round(computeAverage(maxList)) : null;
+    const avgMinC = minList.length ? Math.round(computeAverage(minList)) : null;
+    const avgFeelsC = feelsList.length ? Math.round(computeAverage(feelsList)) : avgMaxC;
+    const avgWindKmh = windList.length ? Math.round(computeAverage(windList)) : null;
+
+    const rainCount = precipList.filter(mm => mm >= 1.0).length;
+    const rainRate = precipList.length ? Math.round((rainCount / precipList.length) * 100) : null;
+
+    const snowCount = snowList.filter(cm => cm > 0.2).length;
+    const snowRate = snowList.length ? Math.round((snowCount / snowList.length) * 100) : null;
+
+    const snowLikely = snowRate !== null && snowRate >= 35;
+    const rainLikely = !snowLikely && rainRate !== null && rainRate >= 45;
+    const wetDays = precipList.filter(mm => mm >= 1);
+    const usualMm = wetDays.length ? computeAverage(wetDays) : 0;
+    const level = !rainLikely ? (rainRate !== null && rainRate >= 25 ? 'chance' : 'none') : (usualMm >= 12 ? 'heavy' : (usualMm >= 5 ? 'rain' : 'light'));
+
+    let phrase = 'Usually dry';
+    if (snowLikely) {
+      phrase = 'Snow is likely';
+    } else if (rainRate !== null && rainRate >= 50) {
+      phrase = 'Most likely to rain';
+    } else if (rainRate !== null && rainRate >= 25) {
+      phrase = 'Rain is possible';
+    } else if (avgMaxC !== null && avgMaxC >= 32) {
+      phrase = 'Usually very hot';
+    } else if (avgMaxC !== null && avgMaxC <= 5) {
+      phrase = 'Usually very cold';
+    }
+
+    let dominantCode = findMostFrequent(codesList);
+    if (snowLikely) dominantCode = 73;
+    else if (rainLikely) dominantCode = 61;
+    const cond = wmoToCondition(dominantCode);
+
+    return {
+      dayNumber,
+      date: ymd,
+      dayName,
+      monthDay,
+      sourceType: 'historical',
+      sourceLabel: "What it's usually like",
+      maxTempC: avgMaxC,
+      minTempC: avgMinC,
+      maxTemp: avgMaxC,
+      minTemp: avgMinC,
+      feelsLikeC: avgFeelsC,
+      rainProb: rainRate,
+      snowProb: snowRate,
+      snowfallCm: snowCount > 0 ? Math.round(computeAverage(snowList) * 10) / 10 : 0,
+      precipMm: precipList.length ? Math.round(computeAverage(precipList) * 10) / 10 : null,
+      windKmh: avgWindKmh,
+      humidity: null, // Not in daily archive payload
+      wmoCode: dominantCode,
+      condition: phrase,
+      summaryPhrase: phrase,
+      rainLikely,
+      rainLevel: level,
+      parts: null,
+      snowLikely,
+      iconSvg: snowLikely ? getSnowIcon() : (rainLikely ? getRainIcon() : cond.iconSvg)
+    };
+  }
+
+  function buildUnifiedWeatherPayload(dailyForecasts, hasForecast, hasHistorical) {
+    const validHighs = dailyForecasts.map(d => d.maxTempC).filter(v => v !== null);
+    const validLows = dailyForecasts.map(d => d.minTempC).filter(v => v !== null);
+    const validFeels = dailyForecasts.map(d => d.feelsLikeC).filter(v => v !== null);
+    const validWinds = dailyForecasts.map(d => d.windKmh).filter(v => v !== null);
+    const validHums = dailyForecasts.map(d => d.humidity).filter(v => v !== null);
+
+    const lowRangeC = validLows.length ? Math.min(...validLows) : (validHighs.length ? Math.min(...validHighs) : null);
+    const highRangeC = validHighs.length ? Math.max(...validHighs) : (validLows.length ? Math.max(...validLows) : null);
+    const avgFeelsC = validFeels.length ? Math.round(computeAverage(validFeels)) : highRangeC;
+    const maxWindKmh = validWinds.length ? Math.max(...validWinds) : null;
+    const avgHumidity = validHums.length ? Math.round(computeAverage(validHums)) : null;
+
+    const totalDays = dailyForecasts.length;
+    const rainyDays = dailyForecasts.filter(d => d.rainLikely).length;
+    const snowDays = dailyForecasts.filter(d => d.snowLikely).length;
+    const possibleRainDays = dailyForecasts.filter(d => d.rainProb !== null && d.rainProb >= 25).length;
+
+    const wet = dailyForecasts.filter(d => d.rainLikely);
+    let rainSummary = 'Usually dry';
+    if (snowDays > 0) {
+      rainSummary = rainyDays > 0
+        ? `snow on ${snowDays} and rain on ${rainyDays} of ${totalDays} ${totalDays === 1 ? 'day' : 'days'}`
+        : `snow expected on ${snowDays} of ${totalDays} ${totalDays === 1 ? 'day' : 'days'}`;
+    } else if (rainyDays > 0) {
+      rainSummary = `${wet.every(d => d.rainLevel === 'light') ? 'light showers' : 'rain'} likely on ${rainyDays} of ${totalDays} ${totalDays === 1 ? 'day' : 'days'}`;
+    } else if (possibleRainDays > 0) {
+      rainSummary = `light rain possible on ${possibleRainDays} of ${totalDays} ${totalDays === 1 ? 'day' : 'days'}`;
+    } else {
+      rainSummary = 'mostly dry';
+    }
+
+    const needJacket = wet.some(d => d.maxTempC !== null && (d.maxTempC < 23 || (d.rainLevel === 'heavy' && d.maxTempC < 27)));
+
+    let prepLine = 'Pack balanced layers for changing day and evening temperatures.';
+    if (snowDays > 0 || (lowRangeC !== null && lowRangeC < 5)) {
+      prepLine = rainyDays > 0
+        ? 'Bring a warm waterproof coat, warm base layers, and waterproof boots.'
+        : 'Bring a warm coat, warm sweaters, and closed cold-weather shoes.';
+    } else if (rainyDays > 0 && needJacket) {
+      prepLine = 'Bring a waterproof jacket and closed shoes that can handle wet streets.';
+    } else if (rainyDays > 0) {
+      prepLine = 'Carry an umbrella and wear light cotton that dries fast. It is too warm for a rain jacket.';
+    } else if (highRangeC !== null && highRangeC >= 30) {
+      prepLine = 'Bring loose, breathable cotton or linen clothes and sun protection.';
+    } else if (lowRangeC !== null && lowRangeC <= 14) {
+      prepLine = 'Bring long sleeves, a warm middle layer, and a light jacket.';
+    }
+
+    const dominantCond = dailyForecasts.find(d => d.snowLikely) ||
+      dailyForecasts.find(d => d.rainLikely) ||
+      dailyForecasts[0];
+
+    const now = new Date();
+    const updatedTimeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    let statusLabel = 'Forecast';
+    if (hasForecast && hasHistorical) {
+      statusLabel = 'Forecast + Usual weather';
+    } else if (hasHistorical) {
+      statusLabel = "What it's usually like";
+    }
+
+    const sourceNote = hasHistorical
+      ? "Source: Open-Meteo, last 10 years. We'll have the real forecast 16 days before your trip."
+      : `Source: Open-Meteo, ${dailyForecasts.some(d => d.sources > 2) ? 'several weather centres compared' : 'forecast'} · Updated today at ${updatedTimeStr}`;
+
+    return {
+      error: false,
+      isRealData: true,
+      hasForecast,
+      hasHistorical,
+      statusLabel,
+      updatedText: hasForecast ? `Updated today at ${updatedTimeStr}` : '',
+      sourceNote,
+      lowRangeC,
+      highRangeC,
+      feelsLikeC: avgFeelsC,
+      maxWindKmh,
+      avgHumidity,
+      rainyDaysCount: rainyDays,
+      possibleRainDaysCount: possibleRainDays,
+      snowDaysCount: snowDays,
+      totalDays,
+      dayTemp: highRangeC !== null ? `${highRangeC}°C` : 'Not available',
+      nightTemp: lowRangeC !== null ? `${lowRangeC}°C` : 'Not available',
+      rainSummary,
+      prepLine,
+      condition: dominantCond ? dominantCond.summaryPhrase : 'Clear',
+      iconSvg: dominantCond ? dominantCond.iconSvg : getSunIcon(),
+      dailyForecasts
+    };
+  }
+
+  function validNumOrNull(val) {
+    return typeof val === 'number' && !isNaN(val) ? val : null;
+  }
+
   function wmoToCondition(code) {
     switch (code) {
       case 0:
-        return { text: 'Clear Sky · Pure Sun', iconSvg: getSunIcon() };
+        return { text: 'Clear sky', iconSvg: getSunIcon() };
       case 1:
-        return { text: 'Mainly Clear · Light Breeze', iconSvg: getSunIcon() };
+        return { text: 'Mainly clear', iconSvg: getSunIcon() };
       case 2:
-        return { text: 'Partly Cloudy · Pleasant', iconSvg: getCloudSunIcon() };
+        return { text: 'Partly cloudy', iconSvg: getCloudSunIcon() };
       case 3:
-        return { text: 'Overcast · Diffused Light', iconSvg: getCloudIcon() };
+        return { text: 'Overcast', iconSvg: getCloudIcon() };
       case 45:
       case 48:
-        return { text: 'Atmospheric Fog & Mist', iconSvg: getMistIcon() };
+        return { text: 'Foggy', iconSvg: getMistIcon() };
       case 51:
       case 53:
       case 55:
-        return { text: 'Light Drizzle', iconSvg: getRainIcon() };
+        return { text: 'Light drizzle', iconSvg: getRainIcon() };
       case 61:
       case 63:
       case 65:
-        return { text: 'Rain Showers', iconSvg: getRainIcon() };
+        return { text: 'Rainy', iconSvg: getRainIcon() };
       case 71:
       case 73:
       case 75:
       case 77:
-        return { text: 'Snow Flurries', iconSvg: getSnowIcon() };
+        return { text: 'Snow', iconSvg: getSnowIcon() };
       case 80:
       case 81:
       case 82:
-        return { text: 'Passing Showers', iconSvg: getRainIcon() };
+        return { text: 'Rain showers', iconSvg: getRainIcon() };
       case 85:
       case 86:
-        return { text: 'Snow Showers', iconSvg: getSnowIcon() };
+        return { text: 'Snow showers', iconSvg: getSnowIcon() };
       case 95:
       case 96:
       case 99:
-        return { text: 'Thunderstorm Risk', iconSvg: getStormIcon() };
+        return { text: 'Thunderstorms', iconSvg: getStormIcon() };
       default:
-        return { text: 'Pleasant Microclimate', iconSvg: getSunIcon() };
+        return { text: 'Clear to mild', iconSvg: getSunIcon() };
     }
   }
 
@@ -392,7 +951,6 @@
     return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`;
   }
 
-  // --- Math Utility Helpers ---
   function computeAverage(nums) {
     if (!nums || !nums.length) return 0;
     const valid = nums.filter(n => typeof n === 'number' && !isNaN(n));
@@ -404,8 +962,9 @@
     if (!arr || !arr.length) return null;
     const counts = {};
     let maxItem = arr[0];
-    let maxCount = 1;
+    let maxCount = 0;
     for (const item of arr) {
+      if (item === null || item === undefined) continue;
       counts[item] = (counts[item] || 0) + 1;
       if (counts[item] > maxCount) {
         maxCount = counts[item];
@@ -415,13 +974,22 @@
     return maxItem;
   }
 
-  // Expose global module interface
   window.WeatherService = {
+    getLocalTodayYMD,
+    formatLocalYMD,
+    parseYMD,
+    addDaysYMD,
+    countInclusiveDays,
+    formatShortDate,
+    enumerateTripDates,
+    formatTempValue,
+    formatTempShort,
+    formatTempRange,
     searchDestinations,
     reverseGeocode,
+    fetchCurrentPlaceWeather,
     fetchTripWeather,
-    generateWeatherHints,
-    wmoToCondition
+    buildUnifiedWeatherPayload
   };
 
 })();
