@@ -497,3 +497,8 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
 @media (max-width: 900px) { #model-closer-btn { order: 1; } }
 @media print { .closer-btn, .viewer { display: none !important; } }
 @media (min-width: 901px) { .model-preview-pane { position: relative; } #model-closer-btn { position: absolute; left: 1.1rem; top: 1.1rem; z-index: 5; min-height: 38px; padding: 0 0.8rem; } }
+
+.wear-guess span { flex: 1 0 100%; }
+.pdf-caution { display: none; }
+@media print { .pdf-caution { display: block !important; break-inside: avoid; margin-top: 5mm; padding: 2.5mm 3mm; border: 0.5pt solid #CFC4B2; border-radius: 2mm; font-size: 9pt; line-height: 1.45; color: #4B453C; } .pdf-caution:empty { display: none !important; } .pdf-caution p { margin: 0 0 1.5mm; } }
+@media (max-width: 480px) { .wear-keep { flex: 1 1 100%; white-space: nowrap; } div:has(> .wear-keep) { flex-wrap: wrap; } }

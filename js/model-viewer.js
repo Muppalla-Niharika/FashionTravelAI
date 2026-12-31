@@ -27,13 +27,14 @@
   }
 
   // Depth from the outline: thin parts become round, wide parts fuller
-  function depthOf(pic) {
+  function depthOf(pic, arms) {
     const n = (NX + 1) * (NY + 1), inside = new Uint8Array(n), u = new Float32Array(n), k = pic.width / PW;
     for (let j = 1; j < NY; j++) for (let i = 1; i < NX; i++) inside[j * (NX + 1) + i] = pic.data[((Math.min(pic.height - 1, Math.round(j * STEP * k)) * pic.width + Math.round(i * STEP * k)) * 4) + 3] > 100 ? 1 : 0;
-    const w = 1.93, row = NX + 1;
+    const w = 1.93, row = NX + 1, body = inside.slice(); // the arms hang beside the body, they are not part of it
+    arms.forEach(([y, half]) => { const j = Math.round(y / STEP); if (j > 0 && j < NY) [-1, 1].forEach(s => { body[j * row + Math.round((239.5 + s * half) / STEP)] = 0; }); });
     for (let t = 0; t < 260; t++) for (let j = 1; j < NY; j++) for (let i = 1; i < NX; i++) {
       const p = j * row + i;
-      if (inside[p]) u[p] += w * ((u[p - 1] + u[p + 1] + u[p - row] + u[p + row] + STEP * STEP) / 4 - u[p]);
+      if (body[p]) u[p] += w * ((u[p - 1] + u[p + 1] + u[p - row] + u[p + row] + STEP * STEP) / 4 - u[p]);
     }
     const ease = (a, b, v) => { const q = Math.max(0, Math.min(1, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
     const z = new Float32Array(n);
@@ -227,7 +228,7 @@
       const [front, back] = await Promise.all([load(shot.front), load(shot.back)]);
       if (mine !== request) return;
       if (gl || start(canvas)) {
-        const a = pixels(front), b = pixels(back), depth = depthOf(a), rear = depthOf(b);
+        const a = pixels(front), b = pixels(back), depth = depthOf(a, shot.arms), rear = depthOf(b, shot.arms);
         parts = [upload(shape(depth, 1, shot.role), a), upload(shape(rear, -1, shot.role), b)];
         canvas.style.visibility = '';
       } else { // no 3D on this device: zooming still works

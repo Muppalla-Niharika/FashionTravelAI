@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=81" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=83" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -2140,6 +2140,9 @@
     renderUnifiedWeather(weatherData);
   }
 
+  // One-piece clothes look alike in a photo, so these are asked about more widely
+  const WHOLE_NAMES = ['Dress', 'Jumpsuit', 'Kurta', 'Kurti', 'Lehenga', 'Saree', 'Sherwani', 'Coat'];
+
   // What the weather is based on, with one link to who made it
   function sourceHtml(w) {
     const s = w.source === undefined ? { name: 'Open-Meteo', url: 'https://open-meteo.com/' } : w.source; // trips saved before there was a backup
@@ -2545,7 +2548,7 @@
           <label class="wear-colour"><i style="background: ${itemColour(it)};"></i>
             <select data-pick="color" aria-label="Colour"><option value="${escapeHtml(it.color)}">${escapeHtml(itemColourName(it))}</option></select>
           </label>
-          ${(it.guesses || []).length && isWaiting(it) ? `<div class="wear-guess"><span>Or</span>${it.guesses.map(g => `<button type="button" data-do="guess" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`).join('')}</div>` : ''}
+          ${(it.guesses || []).length && isWaiting(it) ? `<div class="wear-guess"><span>We are not sure about this one. If the name is wrong, tap the right one:</span>${it.guesses.map(g => `<button type="button" data-do="guess" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`).join('')}</div>` : ''}
           ${it.hidden ? `<p class="wear-hidden">${HIDDEN_WORDS[it.hidden] || ''}</p>` : ''}
           <div class="wear-foot">
             ${FITTED.includes(it.category) && !['saree', 'lehenga', 'sherwani'].includes(it.subCategory) ? `<button type="button" class="wear-baggy${it.cut === 'baggy' ? ' on' : ''}" data-do="baggy" aria-pressed="${it.cut === 'baggy'}">Baggy</button>` : '<span></span>'}
@@ -2773,7 +2776,7 @@
       if (seg.vector) pieceVectors.set(id, { v: seg.vector, size: seg.size });
       PlannerState.wardrobeItems.push(Object.assign({}, WV.inferCategoryAndAttributes(name, WV.usualWarmth(name)), {
         id, color: seg.color, rgb: seg.rgb, color2: seg.color2 || null, rgb2: seg.rgb2 || null, setPhotos: seg.setPhotos || null, fps: [fingerprint], reader: 2, warmthWord: WV.usualWarmth(name), photoUrl: seg.photoUrl, cut: seg.cut || 'fits', hidden: seg.hidden || '',
-        guesses: seg.sure < 0.03 ? others.filter(o => o !== name && garmentNameAllowed(o)).slice(0, 2) : [],
+        guesses: seg.sure < 0.03 ? Array.from(new Set(others.concat(WHOLE_NAMES.includes(name) ? ['Kurti', 'Kurta', 'Dress', 'Lehenga', 'Saree'] : []))).filter(o => o !== name && garmentNameAllowed(o)).slice(0, WHOLE_NAMES.includes(name) ? 5 : 3) : [],
         isUserOwned: true, confirmed: false
       }));
     });
@@ -3163,6 +3166,9 @@
         ? `<span class="badge badge-gold" style="margin-right: 0.45rem;">Example</span> ${escapeHtml(place)} · ${escapeHtml(datesText)} · ${escapeHtml(daysNights)}`
         : `${escapeHtml(place)} · ${escapeHtml(datesText)} · ${escapeHtml(daysNights)}`;
     }
+
+    const paperNote = document.getElementById('pdf-caution');
+    if (paperNote) paperNote.innerHTML = w ? cautionHtml(w) || `<p>${escapeHtml(w.sourceNote)}</p>` : '';
 
     cardEl.innerHTML = `
       <div class="plan-trip-row">

@@ -1172,7 +1172,9 @@
     drawForViewer: async (look, state) => {
       const st = state || {}, spec = look ? specForDay(look, roleFor(st), st) : (activeSampleOutfit || {});
       const front = await renderModelToDataUrl(st, spec, { scale: 2, bare: true });
-      return { front, back: await renderModelToDataUrl(st, spec, { scale: 2, bare: true, back: true }), role: roleFor(st) };
+      const hs = heightScale(st), arms = []; // where each arm leaves the body, so it gets its own thickness when the model turns
+      for (let y = 336; y < 655; y += 2) arms.push([1022 - CROP.y + (y - 1022) * hs, armGap(roleFor(st), y) * rowScale((y + 0.5) / H, st)[0] * hs]);
+      return { arms, front, back: await renderModelToDataUrl(st, spec, { scale: 2, bare: true, back: true }), role: roleFor(st) };
     },
     drawLook: (look, state) => { const run = dayQueue.then(() => renderModelToDataUrl(state || {}, specForDay(look, roleFor(state), state))); dayQueue = run.catch(() => null); return run; },
     pieceThumb
