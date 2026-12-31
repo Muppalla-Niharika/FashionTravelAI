@@ -294,7 +294,9 @@ button, input, select, textarea { font-family: inherit; }
   #step-view-01 .model-preview-pane { display: contents; }
   #step-view-01 .model-stage-canvas-wrap.model-stage-circle { order: 1; position: sticky; top: 64px; z-index: 20; height: 270px; border-radius: 18px; background: #FFFDF9; box-shadow: 0 10px 24px rgba(42, 34, 24, 0.12); }
   #step-view-01 .model-options-pane { order: 2; }
-  #step-view-01 .model-sample-clothes-tray { order: 3; }
+  #step-view-01 .model-sample-clothes-tray { order: 1; align-self: stretch; min-width: 0; }
+  #step-view-01 .model-builder-box .sample-tray-chips.doll-thumb-grid { display: flex !important; flex-wrap: nowrap; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.35rem; scroll-snap-type: x proximity; }
+  #step-view-01 .model-builder-box .sample-outfit-chip { flex: 0 0 92px; scroll-snap-align: start; }
   #step-view-01 .model-builder-box { overflow: visible; }
   .stop-row { flex-wrap: wrap; }
   .stop-search { flex: 1 0 100%; }
@@ -327,7 +329,6 @@ button, input, select, textarea { font-family: inherit; }
   #step-view-02 .trip-cal-instruction { margin-bottom: 0.4rem; }
   #step-view-02 .duration-summary-pill { padding: 0.6rem 1rem; margin-top: 0.6rem; }
 }
-#plan-section-outfits > .plan-section-head { display: none; }
 #step-view-results .plan-top-header { margin-bottom: 0.9rem; }
 .packing-three-cols { align-items: start; }
 @media (min-width: 901px) { .packing-three-cols > .packing-col-card:first-child { grid-row: span 3; } }
@@ -444,3 +445,24 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
 .history-dialog [hidden] { display: none !important; }
 #history-clear { align-self: flex-start; }
 #history-clear, .history-actions .saved-trip-delete-btn { padding-left: 0; padding-right: 0; }
+
+/* Round buttons keep their shape even where buttons have a minimum height for thumbs */
+.skin-circle-btn, .piece-hotspot-btn, .destination-clear-btn { flex: none; min-width: 0; min-height: 0; padding: 0; aspect-ratio: 1; }
+
+/* No weather answer: choose what you expect */
+.expect-box { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.expect-box p { flex: 1 0 100%; }
+.expect-box button { min-height: 44px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 10px; background: #FFFDF9; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.expect-box button:hover { border-color: var(--rust); color: var(--rust); }
+
+@media (max-width: 768px) {
+  .piece-hotspot-btn { width: 30px; height: 30px; }
+  .skin-circles-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.4rem; }
+  .skin-circle-btn { width: 100%; max-width: 40px; height: auto; }
+  .home-cal-occ-dot { display: none; }
+  .s3-segment { align-items: stretch; }
+  .s3-segment button { min-height: 40px; white-space: nowrap; }
+  .budget-inputs-row { flex-wrap: nowrap; }
+  .budget-inputs-row .compact-num-input { flex: 1 1 0; width: auto; min-width: 0; }
+}
+@media (max-width: 480px) { .budget-inputs-row .compact-num-input, .budget-inputs-row .compact-select { padding: 0.4rem 0.5rem; font-size: 0.9rem; } }

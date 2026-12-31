@@ -235,29 +235,6 @@
 
 /* --- Fit Preference Grid --- */
 
-.fit-card {
-  padding: 1.25rem 1rem;
-  border-radius: var(--radius-lg);
-  background: #FAF7F2;
-  border: 1px solid #E2D9CB;
-  cursor: pointer;
-  text-align: center;
-  transition: all var(--transition-fast);
-  user-select: none;
-}
-
-.fit-card:hover {
-  background: #EFE8DC;
-  border-color: rgba(194, 94, 53, 0.35);
-  transform: translateY(-2px);
-}
-
-.fit-card.selected {
-  background: #FDF4EE;
-  border-color: var(--accent-gold);
-  box-shadow: 0 8px 25px rgba(42, 34, 24, 0.12), 0 0 20px rgba(194, 94, 53, 0.12);
-}
-
 /* --- Optional Measurements Accordion --- */
 
 /* --- Style Tags & Intensity --- */

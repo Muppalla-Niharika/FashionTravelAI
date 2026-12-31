@@ -11,7 +11,7 @@
 
   const W = 810, H = 1080, K = 1.5;                 // working picture
   const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
-  const ASSET_VER = '66';
+  const ASSET_VER = '74';
   const CX = 269.5 * K;
 
   const SKIN_SHADES = [
@@ -829,7 +829,7 @@
       if (s.fullSlot === 'lehenga' && M['fit/lehenga_skirt']) { await add('fit', 'lehenga_skirt', s.setRgb.bottom || rgbFor(s.fullColor)); await add('fit', 'lehenga_top', s.setRgb.top || rgbFor(s.fullColor)); await add('fit', 'lehenga_drape', s.setRgb.drape || rgbFor(s.fullColor2) || [214, 178, 104]); }
       else await add('fit', s.fullSlot, rgbFor(s.fullColor));
     } else if (kind === 'top') await add('fit', s.offShoulder && M['fit/offshoulder'] ? 'offshoulder' : loose(s.topSlot || 'tee', s.topLoose), rgbFor(s.topColor || s.teeColor));
-    else if (kind === 'bottom') await add('fit', loose(s.botSlot || 'shorts', s.botLoose), rgbFor(s.botColor || s.shortsColor));
+    else if (kind === 'bottom') { const slug = loose(s.botSlot || 'shorts', s.botLoose); await add('fit', slug, slug === 'trousers_loose' && s.botColor === 'denim' ? null : rgbFor(s.botColor || s.shortsColor)); } // same blue as on the model
     else if (kind === 'outer') await add('fit', s.outerSlot, rgbFor(s.outerColor));
     else if (kind === 'shoes') { if (['sandals', 'heels'].includes(s.shoeSlot)) { await add('fit', `${s.shoeSlot}_feet`, null); if (out[0]) out[0] = toneSkin(out[0], role, state || {}, false); } await add('fit', s.shoeSlot, s.shoeSlot === 'sneakers' && s.shoeColor === 'white' ? null : rgbFor(s.shoeColor)); }
     else {

@@ -11,6 +11,7 @@
   const PHOTON_API_URL = 'https://photon.komoot.io/api/';
   const OPEN_METEO_GEO_URL = 'https://geocoding-api.open-meteo.com/v1/search';
   const FORECAST_API_URL = 'https://api.open-meteo.com/v1/forecast';
+  const BACKUP_FORECAST_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/complete'; // MET Norway, used only when Open-Meteo does not answer
   const ARCHIVE_API_URL = 'https://archive-api.open-meteo.com/v1/archive';
   const REVERSE_GEO_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 
@@ -146,7 +147,28 @@
     }
   }
 
+  // Places that many people still call by another name
+  const OTHER_NAMES = {
+    ooty: 'udhagamandalam', bangalore: 'bengaluru', bombay: 'mumbai', madras: 'chennai', calcutta: 'kolkata', mysore: 'mysuru', mangalore: 'mangaluru',
+    pondicherry: 'puducherry', vizag: 'visakhapatnam', cochin: 'kochi', trivandrum: 'thiruvananthapuram', calicut: 'kozhikode', trichy: 'tiruchirappalli',
+    tanjore: 'thanjavur', tuticorin: 'thoothukudi', alleppey: 'alappuzha', coorg: 'kodagu', banaras: 'varanasi', benares: 'varanasi', allahabad: 'prayagraj',
+    baroda: 'vadodara', poona: 'pune', simla: 'shimla', gurgaon: 'gurugram'
+  };
+  function withKnownName(place, query) {
+    const typed = query.trim().toLowerCase();
+    if (!OTHER_NAMES[typed] || OTHER_NAMES[typed] !== String(place.name || '').toLowerCase()) return place;
+    const said = typed.charAt(0).toUpperCase() + typed.slice(1);
+    return Object.assign({}, place, { name: said, displayName: [said, place.state, place.country].filter(Boolean).join(', '), alsoCalled: place.name });
+  }
+
   async function searchDestinations(query) {
+    let out = await findDestinations(query);
+    const other = OTHER_NAMES[(query || '').trim().toLowerCase()];
+    if (!out.results.length && other) out = await findDestinations(other);
+    return Object.assign({}, out, { results: out.results.map(p => withKnownName(p, query)) });
+  }
+
+  async function findDestinations(query) {
     const trimmed = (query || '').trim();
     if (trimmed.length < 3) {
       return { status: 'too_short', source: null, results: [] };
@@ -168,7 +190,7 @@
       // Photon returned 0 matching travel places — confirm with Open-Meteo or return empty
       const omRes = await searchOpenMeteoGeo(trimmed).catch(() => null);
       if (omRes && omRes.length > 0) {
-        const out = { status: 'ok', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: omRes };
+        const out = { status: 'ok', source: 'open-meteo', attribution: 'Places from Open-Meteo', results: omRes };
         geocodeCache.set(cacheKey, out);
         return out;
       }
@@ -180,11 +202,11 @@
       try {
         const omRes = await searchOpenMeteoGeo(trimmed);
         if (omRes.length > 0) {
-          const out = { status: 'ok', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: omRes };
+          const out = { status: 'ok', source: 'open-meteo', attribution: 'Places from Open-Meteo', results: omRes };
           geocodeCache.set(cacheKey, out);
           return out;
         }
-        return { status: 'empty', source: 'open-meteo', attribution: 'Open-Meteo Geocoding', results: [] };
+        return { status: 'empty', source: 'open-meteo', attribution: 'Places from Open-Meteo', results: [] };
       } catch (omErr) {
         return { status: 'error', source: null, attribution: '', results: [] };
       }
@@ -310,7 +332,7 @@
           longitude: Number(item.longitude),
           displayName: parts.join(', '),
           shortName: country ? `${name}, ${country}` : name,
-          source: 'Open-Meteo Geocoding',
+          source: 'Places from Open-Meteo',
           _score: exactBoost + popBoost
         };
       })
@@ -419,6 +441,63 @@
   }
   const RAIN_WORDS = { heavy: 'Heavy rain', rain: 'Rain', light: 'Light showers', chance: 'Small chance of a shower', none: 'Dry' };
 
+  // The backup answer is turned into the same shape as the main one. It gives the amount of rain, not the chance of it.
+  const BACKUP_CODES = [[/thunder/, 95], [/heavysnow/, 75], [/snow|sleet/, 73], [/heavyrain/, 65], [/lightrain/, 61], [/rain/, 63], [/fog/, 45], [/^cloudy/, 3], [/partlycloudy/, 2], [/fair/, 1]];
+  const codeFor = (symbol) => { const hit = BACKUP_CODES.find(c => c[0].test(symbol)); return hit ? hit[1] : 0; };
+  async function fetchBackupForecast(lat, lon) {
+    const res = await fetchWithin(`${BACKUP_FORECAST_URL}?lat=${Number(lat).toFixed(2)}&lon=${Number(lon).toFixed(2)}`, 12000, 2);
+    if (!res.ok) throw new Error(`Backup forecast HTTP ${res.status}`);
+    const series = (await res.json()).properties.timeseries;
+    const shift = Math.round(lon / 7.5) * 1800000; // local time from the position, close enough to split the days
+    const byDay = new Map(), hourly = { time: [], temperature_2m: [], relativehumidity_2m: [] };
+    let countedUntil = 0;
+    series.forEach(p => {
+      const now = p.data.instant.details, start = Date.parse(p.time), local = new Date(start + shift).toISOString(), day = local.slice(0, 10);
+      if (!byDay.has(day)) byDay.set(day, { temps: [], wind: [], mm: 0, snow: 0, codes: [], last: 0 });
+      const d = byDay.get(day), next = p.data.next_1_hours || p.data.next_6_hours;
+      d.temps.push(now.air_temperature); d.wind.push(now.wind_speed * 3.6); d.last = Number(local.slice(11, 13));
+      hourly.time.push(local.slice(0, 16)); hourly.temperature_2m.push(now.air_temperature); hourly.relativehumidity_2m.push(now.relative_humidity);
+      if (!next || start < countedUntil) return;
+      countedUntil = start + (p.data.next_1_hours ? 1 : 6) * 3600000;
+      const symbol = next.summary.symbol_code, mm = next.details.precipitation_amount || 0;
+      if (!p.data.next_1_hours) d.temps.push(...[next.details.air_temperature_max, next.details.air_temperature_min].filter(Number.isFinite)); // the warmest and coldest between two readings
+      d.mm += mm; if (/snow/.test(symbol)) d.snow += mm;
+      d.codes.push(codeFor(symbol));
+    });
+    const days = Array.from(byDay.entries()).filter(([, d]) => d.last >= 17); // a day that stops at noon has no real high and low
+    const column = (f) => days.map(([, d]) => f(d));
+    const first = series[0].data;
+    return {
+      backup: true,
+      current_weather: { temperature: first.instant.details.air_temperature, weathercode: codeFor((first.next_1_hours || first.next_6_hours).summary.symbol_code) },
+      hourly,
+      daily: {
+        time: days.map(([day]) => day),
+        temperature_2m_max: column(d => Math.max(...d.temps)),
+        temperature_2m_min: column(d => Math.min(...d.temps)),
+        precipitation_sum: column(d => Math.round(d.mm * 10) / 10),
+        snowfall_sum: column(d => Math.round(d.snow * 10) / 10),
+        windspeed_10m_max: column(d => Math.max(...d.wind)),
+        weathercode: column(d => (d.mm >= 1 ? Math.max(...d.codes) : findMostFrequent(d.codes.filter(c => c < 50)) || 0))
+      }
+    };
+  }
+
+  // When no service answers, people can say what weather they expect and still get a plan
+  const EXPECTED = {
+    hot: { max: 34, min: 26, code: 0, mm: 0, prob: 5 }, warm: { max: 28, min: 20, code: 1, mm: 0, prob: 10 }, cool: { max: 19, min: 11, code: 2, mm: 0, prob: 10 },
+    cold: { max: 7, min: 0, code: 3, mm: 0, prob: 10 }, rainy: { max: 27, min: 21, code: 63, mm: 8, prob: 80 }
+  };
+  function weatherFromChoice(kind, startDate, endDate) {
+    const e = EXPECTED[kind];
+    const list = enumerateTripDates(startDate, endDate).map((day, i) => Object.assign(buildForecastDayEntry(day, i + 1, {
+      maxTempC: e.max, minTempC: e.min, feelsMaxC: null, rainProb: e.prob, precipMm: e.mm, snowfallCm: 0, windKmh: null, wmoCode: e.code, parts: null, humidity: null
+    }), { sourceLabel: 'Your choice' }));
+    return Object.assign(buildUnifiedWeatherPayload(list, true, false), {
+      statusLabel: 'Your choice', updatedText: '', sourceNote: `You chose ${kind} weather. Check the forecast before you travel.`, source: null
+    });
+  }
+
   async function fetchCurrentPlaceWeather(lat, lon) {
     const todayYMD = getLocalTodayYMD();
     const cacheKey = `now:${lat.toFixed(3)},${lon.toFixed(3)},${todayYMD}`;
@@ -429,11 +508,14 @@
     const url = `${FORECAST_API_URL}?latitude=${lat}&longitude=${lon}` +
       `&current_weather=true&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=2&timezone=auto`;
 
-    const [response, agreed] = await Promise.all([fetchWithin(url, 12000, 2), fetchModelAgreement(lat, lon, 2)]);
-    if (!response.ok) {
-      throw new Error(`Current weather failed: ${response.status}`);
+    let data;
+    try {
+      const response = await fetchWithin(url, 12000, 2);
+      if (!response.ok) throw new Error(`Current weather failed: ${response.status}`);
+      data = await response.json();
+    } catch (e) {
+      data = await fetchBackupForecast(lat, lon);
     }
-    const data = await response.json();
     const current = data.current_weather || {};
     const daily = data.daily || {};
 
@@ -446,8 +528,7 @@
       : (Array.isArray(daily.weathercode) ? daily.weathercode[0] : null);
 
     const cond = wmoToCondition(code);
-    const second = agreed.get(Array.isArray(daily.time) ? daily.time[0] : todayYMD);
-    const rainProb = second && second.rainProb !== null ? Math.round(second.rainProb) : Array.isArray(daily.precipitation_probability_max) && typeof daily.precipitation_probability_max[0] === 'number'
+    const rainProb = Array.isArray(daily.precipitation_probability_max) && typeof daily.precipitation_probability_max[0] === 'number'
       ? daily.precipitation_probability_max[0]
       : null;
 
@@ -507,7 +588,7 @@
           fetchWithin(forecastUrl, 15000, 2).then(async res => {
             if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
             forecastData = await res.json();
-          })
+          }).catch(async () => { forecastData = await fetchBackupForecast(lat, lon); })
         );
       }
 
@@ -548,12 +629,13 @@
         return buildHistoricalDayEntry(ymd, index + 1, archiveByMonthDay);
       });
 
-      const validDataDays = dailyForecasts.filter(d => d.maxTempC !== null || d.minTempC !== null);
-      if (validDataDays.length === 0) {
+      // The backup looks about nine days ahead. A longer trip is not half answered.
+      const missing = dailyForecasts.filter(d => d.maxTempC === null && d.minTempC === null).length, fromBackup = Boolean(forecastData && forecastData.backup);
+      if (missing === dailyForecasts.length || (fromBackup && missing > 0)) {
         return { error: true, message: "We couldn't get the weather. Try again." };
       }
 
-      const unified = buildUnifiedWeatherPayload(dailyForecasts, forecastDates.length > 0, archiveDates.length > 0);
+      const unified = buildUnifiedWeatherPayload(dailyForecasts, forecastDates.length > 0, archiveDates.length > 0, fromBackup);
       weatherCache.set(cacheKey, unified);
       return unified;
     } catch (err) {
@@ -798,7 +880,7 @@
     };
   }
 
-  function buildUnifiedWeatherPayload(dailyForecasts, hasForecast, hasHistorical) {
+  function buildUnifiedWeatherPayload(dailyForecasts, hasForecast, hasHistorical, fromBackup) {
     const validHighs = dailyForecasts.map(d => d.maxTempC).filter(v => v !== null);
     const validLows = dailyForecasts.map(d => d.minTempC).filter(v => v !== null);
     const validFeels = dailyForecasts.map(d => d.feelsLikeC).filter(v => v !== null);
@@ -862,8 +944,8 @@
     }
 
     const sourceNote = hasHistorical
-      ? "Source: Open-Meteo, last 10 years. We'll have the real forecast 16 days before your trip."
-      : `Source: Open-Meteo, ${dailyForecasts.some(d => d.sources > 2) ? 'several weather centres compared' : 'forecast'} · Updated today at ${updatedTimeStr}`;
+      ? "The last 10 years. We'll have the real forecast 16 days before your trip."
+      : `${dailyForecasts.some(d => d.sources > 2) ? 'Several weather centres compared' : 'Forecast'} · Updated today at ${updatedTimeStr}`;
 
     return {
       error: false,
@@ -872,6 +954,7 @@
       statusLabel,
       updatedText: hasForecast ? `Updated today at ${updatedTimeStr}` : '',
       sourceNote,
+      source: fromBackup ? { name: 'MET Norway', url: 'https://www.met.no/en' } : { name: 'Open-Meteo', url: 'https://open-meteo.com/' },
       lowRangeC,
       highRangeC,
       feelsLikeC: avgFeelsC,
@@ -1001,6 +1084,7 @@
     searchDestinations,
     reverseGeocode,
     fetchCurrentPlaceWeather,
+    weatherFromChoice,
     fetchTripWeather,
     buildUnifiedWeatherPayload
   };

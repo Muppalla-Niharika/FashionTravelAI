@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=72" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=75" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -502,9 +502,9 @@
 
     if (instrEl) {
       if (!PlannerState.startDate) {
-        instrEl.textContent = 'Click your departure day, then your return day (up to 30 days).';
+        instrEl.textContent = 'Tap your departure day, then your return day (up to 30 days).';
       } else if (!PlannerState.endDate) {
-        instrEl.textContent = `Departure: ${WS.formatShortDate(PlannerState.startDate)}. Now click your return day (up to 30 days).`;
+        instrEl.textContent = `Departure: ${WS.formatShortDate(PlannerState.startDate)}. Now tap your return day (up to 30 days).`;
       } else {
         instrEl.textContent = `${WS.formatShortDate(PlannerState.startDate)} to ${WS.formatShortDate(PlannerState.endDate)} selected.`;
       }
@@ -1647,6 +1647,7 @@
     const autocompleteDropdown = document.getElementById('destination-autocomplete');
     const gpsBtn = document.getElementById('gps-location-btn');
     const quickPickChips = document.querySelectorAll('.quick-pick-chip');
+    document.querySelectorAll('[data-expect]').forEach(b => b.addEventListener('click', () => maybeFetchTripWeather(false, { expected: b.dataset.expect })));
     const retryBtn = document.getElementById('s2-weather-retry-btn');
 
     if (retryBtn) {
@@ -1777,6 +1778,10 @@
 
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.destination-box-wrap')) {
+        const typed = destInput.value.trim().toLowerCase(), listOpen = autocompleteDropdown && autocompleteDropdown.style.display !== 'none';
+        const exact = !PlannerState.selectedPlace && listOpen && lastSearchResults.find(p => String(p.name).toLowerCase() === typed);
+        if (exact) selectDestination(exact); // typed in full, so the first place with that name is meant
+        else if (typed && !PlannerState.selectedPlace && listOpen) showPlaceValidation('Tap your place in the list to choose it.');
         hideAutocomplete();
       }
     });
@@ -1841,7 +1846,7 @@
               </svg>
               ${escapeHtml(item.name)}
             </span>
-            <span class="autocomplete-region">${escapeHtml(region || item.type || '')}</span>
+            <span class="autocomplete-region">${escapeHtml((item.alsoCalled ? `Also called ${item.alsoCalled} · ` : '') + (region || item.type || ''))}</span>
           </div>
         </button>
       `;
@@ -2109,7 +2114,7 @@
       PlannerState.isWeatherLoading = true;
     }
 
-    const weatherData = await weatherForAllPlaces(forceRefresh);
+    const weatherData = opts.expected ? window.WeatherService.weatherFromChoice(opts.expected, PlannerState.startDate, PlannerState.endDate) : await weatherForAllPlaces(forceRefresh);
     PlannerState.isWeatherLoading = false;
     if (card) card.classList.remove('weather-loading-shimmer');
 
@@ -2122,6 +2127,7 @@
         const msgEl = document.getElementById('s2-weather-error-text');
         if (msgEl) msgEl.textContent = (weatherData && weatherData.message) || "We couldn't get the weather. Try again.";
         errorBox.style.display = 'flex';
+        if (PlannerState.currentStep === 2) errorBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
       }
       return;
     }
@@ -2130,6 +2136,12 @@
     persistPlannerState();
     updateContinueButtonState();
     renderUnifiedWeather(weatherData);
+  }
+
+  // What the weather is based on, with one link to who made it
+  function sourceHtml(w) {
+    const s = w.source === undefined ? { name: 'Open-Meteo', url: 'https://open-meteo.com/' } : w.source; // trips saved before there was a backup
+    return escapeHtml(String(w.sourceNote || '').replace(/^Source: Open-Meteo, /, '')) + (s ? ` · From <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="weather-source-link">${escapeHtml(s.name)}</a>` : '');
   }
 
   function renderUnifiedWeather(weatherData) {
@@ -2213,7 +2225,7 @@
     }
 
     if (sourceTextEl) {
-      sourceTextEl.textContent = weatherData.sourceNote;
+      sourceTextEl.innerHTML = sourceHtml(weatherData);
     }
   }
 
@@ -3133,7 +3145,6 @@
     const daysNights = daysAndNights();
     const w = PlannerState.weather;
     const weatherRange = w ? `${WS.formatTempRange(w.lowRangeC, w.highRangeC, unit)}, ${w.rainSummary}` : 'Weather not available';
-    const sourceLine = w ? w.sourceNote : '';
 
     if (subtitleEl) {
       subtitleEl.innerHTML = PlannerState.isExampleTrip
@@ -3150,8 +3161,7 @@
         <div class="plan-trip-weather-box">
           <div class="plan-trip-weather-main">${escapeHtml(weatherRange)}</div>
           <div class="plan-trip-source">
-            ${escapeHtml(sourceLine)}
-            <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weather-source-link">Open-Meteo</a>
+            ${w ? sourceHtml(w) : ''}
           </div>
         </div>
       </div>

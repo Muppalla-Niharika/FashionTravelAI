@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.bigdatacloud.net https://qqdecwtpazrzetxefidt.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://api.bigdatacloud.net https://qqdecwtpazrzetxefidt.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FashionTravelAI: Know the weather, know what to wear.</title>
@@ -17,13 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=72">
-  <link rel="stylesheet" href="css/base.css?v=72">
-  <link rel="stylesheet" href="css/components.css?v=72">
-  <link rel="stylesheet" href="css/landing.css?v=72">
-  <link rel="stylesheet" href="css/planner.css?v=72">
-  <link rel="stylesheet" href="css/refine.css?v=72">
-  <link rel="stylesheet" href="css/stage.css?v=72">
+  <link rel="stylesheet" href="css/variables.css?v=75">
+  <link rel="stylesheet" href="css/base.css?v=75">
+  <link rel="stylesheet" href="css/components.css?v=75">
+  <link rel="stylesheet" href="css/landing.css?v=75">
+  <link rel="stylesheet" href="css/planner.css?v=75">
+  <link rel="stylesheet" href="css/refine.css?v=75">
+  <link rel="stylesheet" href="css/stage.css?v=75">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -188,7 +188,7 @@
             <div class="section-tag">Example Outfits</div>
             <h2 class="section-title">Five Days, Five <em>Fresh Looks</em></h2>
             <p class="section-description">
-              Click any arch to inspect that day’s outfit and clothes below.
+              Tap any arch to see that day’s outfit and clothes below.
             </p>
           </div>
         </div>
@@ -222,12 +222,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=72" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=72" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=72" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=72" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=72" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=72" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=75" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=75" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=75" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=75" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=75" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=75" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -310,7 +310,7 @@
           <div class="section-tag">Example trip</div>
           <h2 class="section-title">See your whole trip, <em>day by day</em></h2>
           <p class="section-description">
-            Filter by occasion and click any trip date to inspect or swap the outfit scheduled for that day.
+            Choose an occasion, or tap any trip date to see or swap the outfit scheduled for that day.
           </p>
         </div>
 
@@ -329,7 +329,7 @@
             <div class="calendar-board-topbar">
               <div>
                 <div class="calendar-month-title" id="homeCalendarMonthTitle">Example Trip · Next Month</div>
-                <div style="font-size: 0.84rem; color: var(--text-muted);">Click any highlighted date to preview its decided outfit</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">Tap any highlighted date to see its outfit</div>
               </div>
               <span class="badge badge-emerald">Example trip</span>
             </div>
@@ -825,7 +825,7 @@
             <div class="trip-cal-top-row">
               <div>
                 <div class="trip-field-label" style="margin-bottom: 0.15rem;">Travel dates</div>
-                <p class="trip-cal-instruction" id="trip-cal-instruction">Click your departure day, then your return day (up to 30 days).</p>
+                <p class="trip-cal-instruction" id="trip-cal-instruction">Tap your departure day, then your return day (up to 30 days).</p>
               </div>
               <button type="button" class="trip-cal-reset-btn" id="trip-cal-reset-btn" style="display: none;">Reset dates</button>
             </div>
@@ -872,6 +872,14 @@
             <div class="weather-error-state" id="s2-weather-error" style="display: none;">
               <p id="s2-weather-error-text">We couldn't get the weather. Try again.</p>
               <button type="button" class="btn btn-secondary btn-sm" id="s2-weather-retry-btn">Try again</button>
+              <div class="expect-box" role="group" aria-label="Choose the weather you expect">
+                <p>Or choose the weather you expect:</p>
+                <button type="button" data-expect="hot">Hot</button>
+                <button type="button" data-expect="warm">Warm</button>
+                <button type="button" data-expect="cool">Cool</button>
+                <button type="button" data-expect="cold">Cold</button>
+                <button type="button" data-expect="rainy">Rainy</button>
+              </div>
             </div>
 
             <div class="weather-loaded-body" id="s2-weather-body">
@@ -908,7 +916,6 @@
 
               <div class="weather-source-footer" id="s2-weather-source-footer">
                 <span id="s2-weather-source-text"></span>
-                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="weather-source-link">Open-Meteo</a>
               </div>
             </div>
           </div>
@@ -1020,7 +1027,7 @@
             <div class="s3-colour-tools">
               <div class="s3-colour-field">
                 <span class="s3-preview" id="typed-colour-preview" aria-hidden="true"></span>
-                <input type="text" id="color-type-input" maxlength="40" list="color-name-suggestions" autocomplete="off" aria-label="Type any colour" placeholder="Type any colour, like light blue">
+                <input type="text" id="color-type-input" maxlength="40" list="color-name-suggestions" autocomplete="off" aria-label="Type any colour" placeholder="Type any colour">
                 <datalist id="color-name-suggestions"></datalist>
                 <button type="button" id="add-typed-color-btn">Add</button>
               </div>
@@ -1057,7 +1064,7 @@
       <section class="planner-step-view" id="step-view-04">
         <div class="step-eyebrow">Step 4 of 5 · Optional Extras</div>
         <h2 class="step-heading">Just in case</h2>
-        <p class="step-subtitle">Tick anything extra you want on your packing checklist, or click Skip.</p>
+        <p class="step-subtitle">Tick anything extra you want on your packing checklist, or tap Skip.</p>
 
         <div class="just-in-case-box">
           <div class="jic-group" id="just-in-case-women">
@@ -1099,7 +1106,7 @@
         <div class="step-eyebrow">Step 5 of 5 · Your clothes</div>
         <h2 class="step-heading">Your clothes</h2>
         <p class="step-subtitle">
-          Add photos of outfits you own, add items by hand, or click Skip for trip ideas.
+          Add photos of outfits you own, add items by hand, or tap Skip for trip ideas.
         </p>
 
         <div class="wardrobe-toolbar">
@@ -1253,7 +1260,7 @@
         <div class="plan-section" id="plan-section-outfits">
           <div class="plan-section-head">
             <span class="plan-section-num">1</span>
-            <h3>Your outfits</h3>
+            <h3>Day by day</h3>
           </div>
           <div id="plan-outfit-notices"></div>
           <div class="trip-looks" id="results-outfits-layout">
@@ -1328,7 +1335,7 @@
         </div>
 
         <div class="results-actions-bar">
-          <button class="btn btn-secondary" id="results-edit-bottom-btn" type="button">Modify answers</button>
+          <button class="btn btn-secondary" id="results-edit-bottom-btn" type="button">Edit answers</button>
           <button class="btn btn-primary" id="results-print-bottom-btn" type="button">Save / Print PDF</button>
           <button class="btn btn-secondary" id="results-new-trip" type="button">New trip</button>
           <button class="btn btn-ghost planner-close-trigger" type="button">Return to home</button>
@@ -1471,17 +1478,17 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/colors.js?v=72"></script>
-  <script src="js/stage.js?v=72"></script>
-  <script src="js/main.js?v=72"></script>
-  <script src="js/animations.js?v=72"></script>
-  <script src="js/storage-service.js?v=72"></script>
-  <script src="js/wardrobe-vision.js?v=72"></script>
-  <script src="js/weather-service.js?v=72"></script>
-  <script src="js/recommendation-engine.js?v=72"></script>
-  <script src="js/prices.js?v=72"></script>
-  <script src="js/avatar-preview.js?v=72"></script>
-  <script src="js/planner.js?v=72"></script>
-  <script src="js/account.js?v=72"></script>
+  <script src="js/colors.js?v=75"></script>
+  <script src="js/stage.js?v=75"></script>
+  <script src="js/main.js?v=75"></script>
+  <script src="js/animations.js?v=75"></script>
+  <script src="js/storage-service.js?v=75"></script>
+  <script src="js/wardrobe-vision.js?v=75"></script>
+  <script src="js/weather-service.js?v=75"></script>
+  <script src="js/recommendation-engine.js?v=75"></script>
+  <script src="js/prices.js?v=75"></script>
+  <script src="js/avatar-preview.js?v=75"></script>
+  <script src="js/planner.js?v=75"></script>
+  <script src="js/account.js?v=75"></script>
 </body>
 </html>
