@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=76" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=77" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -2208,7 +2208,7 @@
         const hi = WS.formatTempShort(day.maxTempC, unit);
         const lo = WS.formatTempShort(day.minTempC, unit);
         const rainText = day.sourceType === 'forecast'
-          ? (day.rainProb !== null ? `${day.rainProb}% rain${day.rainLikely ? `, ${String(day.rainWords || '').toLowerCase()}` : ''}` : 'Not available')
+          ? (day.rainProb !== null ? `${day.rainProb}% rain${day.rainLikely ? `, ${String(day.rainWords || '').toLowerCase()}` : ''}` : (day.rainWords || 'Not available'))
           : day.summaryPhrase;
         return `
           <div class="mini-day-card">
@@ -3128,7 +3128,7 @@
     const hi = WS.formatTempValue(f.maxTempC, unit);
     const lo = WS.formatTempValue(f.minTempC, unit);
     const rainText = f.sourceType === 'forecast'
-      ? (f.rainProb !== null ? (f.rainLikely ? `${f.rainWords} (${f.rainProb}%)` : `${f.rainProb}% chance of ${f.snowLikely ? 'snow or rain' : 'rain'}`) : 'Rain chance unavailable')
+      ? (f.rainProb !== null ? (f.rainLikely ? `${f.rainWords} (${f.rainProb}%)` : `${f.rainProb}% chance of ${f.snowLikely ? 'snow or rain' : 'rain'}`) : (f.rainWords || 'Rain chance unavailable'))
       : f.summaryPhrase;
     return `${lo} to ${hi} · ${rainText} · ${f.sourceLabel}`;
   }
