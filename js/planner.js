@@ -30,7 +30,6 @@
   // --- Central Planner State (Zero preselected required choices) ---
   const PlannerState = {
     currentStep: 1,
-    totalSteps: 5, // Steps 1..5, 6 = Check your trip, 7 = Your outfits
     plannerOpen: false,
     returnToReviewAfterEdit: false,
     // Step 1: Model & Body
@@ -78,7 +77,6 @@
     // Step 5: Clothes (Optional)
     wardrobeItems: [],
     uploadedFingerprints: [],
-    wardrobeImages: [],
     wardrobeCategories: {},
     budgetCurrency: 'INR',
     budgetFrom: '',
@@ -238,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=71" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=72" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {

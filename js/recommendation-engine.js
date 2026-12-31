@@ -1083,7 +1083,6 @@
       accessories: pickExtras(pool, profile, actKey, state, { full: chosenFull, top: chosenTop, bottom: chosenBottom }, opts, eligible),
       shortTop,
       shortBottom,
-      usedWashResetNeeded: shortTop || shortBottom,
       missingWeatherWarning,
       avoidedColorNote: avoidedColorUsed.length
         ? `Using your ${avoidedColorUsed.join(', ')} because no other suitable item fits this day.`

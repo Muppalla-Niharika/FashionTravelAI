@@ -602,7 +602,6 @@
         maxTempC: validNumOrNull(d.temperature_2m_max && d.temperature_2m_max[i]),
         minTempC: validNumOrNull(d.temperature_2m_min && d.temperature_2m_min[i]),
         feelsMaxC: validNumOrNull(d.apparent_temperature_max && d.apparent_temperature_max[i]),
-        feelsMinC: validNumOrNull(d.apparent_temperature_min && d.apparent_temperature_min[i]),
         rainProb: validNumOrNull(d.precipitation_probability_max && d.precipitation_probability_max[i]),
         precipMm: validNumOrNull(d.precipitation_sum && d.precipitation_sum[i]),
         snowfallCm: validNumOrNull(d.snowfall_sum && d.snowfall_sum[i]),
@@ -868,7 +867,6 @@
 
     return {
       error: false,
-      isRealData: true,
       hasForecast,
       hasHistorical,
       statusLabel,
@@ -883,8 +881,6 @@
       possibleRainDaysCount: possibleRainDays,
       snowDaysCount: snowDays,
       totalDays,
-      dayTemp: highRangeC !== null ? `${highRangeC}°C` : 'Not available',
-      nightTemp: lowRangeC !== null ? `${lowRangeC}°C` : 'Not available',
       rainSummary,
       prepLine,
       condition: dominantCond ? dominantCond.summaryPhrase : 'Clear',
