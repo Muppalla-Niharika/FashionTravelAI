@@ -177,6 +177,10 @@
     { id: 'w_x_small', name: 'Small evening bag', subCategory: 'bag', use: 'evening', defaultColors: ['gold', 'black', 'beige'] },
     { id: 'w_x_jhumka', name: 'Statement earrings', subCategory: 'jewellery', use: 'festive', defaultColors: ['gold'] },
     { id: 'w_x_studs', name: 'Small earrings', subCategory: 'jewellery', use: 'evening', defaultColors: ['gold'] },
+    { id: 'w_x_set', name: 'Festive necklace', subCategory: 'jewellery', use: 'festive', defaultColors: ['gold'] },
+    { id: 'w_x_bangles', name: 'Bangles', subCategory: 'jewellery', use: 'festive', defaultColors: ['gold'] },
+    { id: 'w_x_chain', name: 'Fine necklace', subCategory: 'jewellery', use: 'evening', defaultColors: ['gold'] },
+    { id: 'w_x_watch', name: 'Slim watch', subCategory: 'watch', use: 'day', defaultColors: ['brown', 'black'] },
     { id: 'w_x_beanie', name: 'Warm knitted cap', subCategory: 'beanie', use: 'cold', defaultColors: ['maroon', 'grey', 'black'] },
     { id: 'w_x_scarf', name: 'Thick wool scarf', subCategory: 'scarf', use: 'cold', defaultColors: ['grey', 'maroon', 'navy'] },
     { id: 'w_x_gloves', name: 'Warm gloves', subCategory: 'gloves', use: 'freezing', defaultColors: ['black'] }
@@ -184,6 +188,7 @@
   const MEN_EXTRAS = [
     { id: 'm_x_cap', name: 'Cotton cap', subCategory: 'cap', use: 'sun', defaultColors: ['navy', 'beige', 'black'] },
     { id: 'm_x_glasses', name: 'Sunglasses', subCategory: 'sunglasses', use: 'sun', defaultColors: ['black'] },
+    { id: 'm_x_watch3', name: 'Wrist watch', subCategory: 'watch', use: 'day', defaultColors: ['brown', 'black'] },
     { id: 'm_x_watch', name: 'Wrist watch', subCategory: 'watch', use: 'evening', defaultColors: ['brown', 'black'] },
     { id: 'm_x_watch2', name: 'Wrist watch', subCategory: 'watch', use: 'festive', defaultColors: ['brown', 'black'] },
     { id: 'm_x_beanie', name: 'Warm knitted cap', subCategory: 'beanie', use: 'cold', defaultColors: ['grey', 'navy', 'black'] },
@@ -1133,7 +1138,7 @@
       if (x.use === 'evening') return evening && !(festive && ['jewellery', 'watch'].includes(x.subCategory));
       return !evening && !['active', 'beach', 'temple'].includes(plan.group) && !festive;
     };
-    return (who === 'men' ? MEN_EXTRAS : WOMEN_EXTRAS).filter(want).slice(0, 3)
+    return (who === 'men' ? MEN_EXTRAS : WOMEN_EXTRAS).filter(want).slice(0, 4)
       .map(x => Object.assign({ category: 'accessory', material: 'cotton', warmth: 1, isUserOwned: false, acts: [], styles: [] }, x, { color: pickIdeaColor(x, state) }));
   }
 

@@ -293,8 +293,8 @@ button, input, select, textarea { font-family: inherit; }
   /* The model stays in view while you choose */
   #step-view-01 .model-preview-pane { display: contents; }
   #step-view-01 .model-stage-canvas-wrap.model-stage-circle { order: 1; position: sticky; top: 64px; z-index: 20; height: 270px; border-radius: 18px; background: #FFFDF9; box-shadow: 0 10px 24px rgba(42, 34, 24, 0.12); }
-  #step-view-01 .model-options-pane { order: 2; }
-  #step-view-01 .model-sample-clothes-tray { order: 1; align-self: stretch; min-width: 0; }
+  #step-view-01 .model-options-pane { order: 3; }
+  #step-view-01 .model-sample-clothes-tray { order: 2; align-self: stretch; min-width: 0; }
   #step-view-01 .model-builder-box .sample-tray-chips.doll-thumb-grid { display: flex !important; justify-content: flex-start; flex-wrap: nowrap; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.35rem; scroll-snap-type: x proximity; }
   #step-view-01 .model-builder-box .sample-outfit-chip { flex: 0 0 92px; scroll-snap-align: start; }
   #step-view-01 .model-builder-box { overflow: visible; }
@@ -466,3 +466,34 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
   .budget-inputs-row .compact-num-input { flex: 1 1 0; width: auto; min-width: 0; }
 }
 @media (max-width: 480px) { .budget-inputs-row .compact-num-input, .budget-inputs-row .compact-select { padding: 0.4rem 0.5rem; font-size: 0.9rem; } }
+
+/* What a forecast can and cannot promise */
+.weather-caution { margin-top: 0.9rem; padding: 0.85rem 1rem; border: 1px solid #E6D3B4; border-radius: 12px; background: #FBF1E1; color: #4B453C; font-size: 0.88rem; line-height: 1.55; }
+.weather-caution:empty { display: none; }
+.weather-caution p { margin: 0; }
+.weather-caution p + p { margin-top: 0.55rem; }
+
+/* Look closer: zoom and turn the model */
+.closer-btn { min-height: 44px; padding: 0 1rem; border: 1px solid #D8CFC0; border-radius: 10px; background: #FFFDF9; color: var(--ink); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.closer-btn:hover { border-color: var(--rust); color: var(--rust); }
+#model-closer-btn { align-self: center; }
+#look-closer-btn { position: absolute; right: 0.8rem; bottom: 0.8rem; z-index: 6; }
+.viewer { position: fixed; inset: 0; z-index: 12000; display: flex; flex-direction: column; background: radial-gradient(circle at 50% 40%, #FBF6EE, #E9DFCF); color: var(--ink); }
+.viewer[hidden] { display: none; }
+.viewer-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.viewer-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -4px; }
+.viewer-stage canvas:active { cursor: grabbing; }
+.viewer-flat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.viewer-wait { position: absolute; inset: 0; margin: auto; height: 2rem; text-align: center; color: #534E46; }
+.viewer-wait[hidden] { display: none; }
+.viewer-close { position: absolute; top: 0.8rem; right: 0.8rem; z-index: 2; width: 46px; height: 46px; border: 1px solid #D8CFC0; border-radius: 50%; background: #FFFDF9; color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.viewer-tip, .viewer-note { margin: 0; padding: 0 1rem; text-align: center; font-size: 0.86rem; color: #534E46; }
+.viewer-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; padding: 0.6rem 0.8rem; }
+.viewer-bar button { min-width: 44px; min-height: 44px; padding: 0 0.85rem; border: 1px solid #D8CFC0; border-radius: 10px; background: #FFFDF9; color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.viewer-bar button:hover:not(:disabled) { border-color: var(--rust); color: var(--rust); }
+.viewer-bar button:disabled { opacity: 0.45; cursor: default; }
+.viewer-bar button[aria-pressed="true"] { background: var(--olive); color: #FFFDF9; }
+.viewer-note { padding-bottom: 0.8rem; font-size: 0.82rem; }
+@media (max-width: 900px) { #model-closer-btn { order: 1; } }
+@media print { .closer-btn, .viewer { display: none !important; } }
+@media (min-width: 901px) { .model-preview-pane { position: relative; } #model-closer-btn { position: absolute; left: 1.1rem; top: 1.1rem; z-index: 5; min-height: 38px; padding: 0 0.8rem; } }

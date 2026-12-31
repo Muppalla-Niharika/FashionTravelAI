@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=77" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=81" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -700,7 +700,7 @@
     if (!allowed.includes(PlannerState.hairStyle)) PlannerState.hairStyle = 'open';
     if (!isMan && ['bald', 'very_short'].includes(PlannerState.hairLength)) PlannerState.hairLength = 'short';
     if (PlannerState.extras) {
-      const wrong = isMan ? ['hijab', 'sunhat'] : ['turban', 'cap'];
+      const wrong = isMan ? ['hijab', 'sunhat', 'bangles'] : ['turban', 'cap'];
       PlannerState.extras = getExtras().filter(k => !wrong.includes(k)).join(',') || 'none';
       syncExtrasButtons();
     }
@@ -1051,8 +1051,8 @@
         if (key === 'none') on = [];
         else if (on.includes(key)) on = on.filter(k => k !== key);
         else {
-          const eyes = ['glasses', 'sunglasses']; // one thing for the eyes and one for the head
-          on = on.filter(k => eyes.includes(k) !== eyes.includes(key)).concat(key);
+          const only = [['glasses', 'sunglasses'], ['sunhat', 'hijab', 'turban', 'cap']].find(g => g.includes(key)) || []; // one thing for the eyes and one for the head
+          on = on.filter(k => !only.includes(k)).concat(key);
         }
         PlannerState.extras = on.join(',') || 'none';
         syncExtrasButtons();
@@ -1454,6 +1454,8 @@
     const backBtn = document.getElementById('planner-back-btn');
 
     if (nextBtn) nextBtn.addEventListener('click', nextStep);
+    const closerBtn = document.getElementById('model-closer-btn');
+    if (closerBtn) closerBtn.addEventListener('click', () => window.ModelViewer.open(null, PlannerState, closerBtn));
     if (backBtn) backBtn.addEventListener('click', prevStep);
     if (skipBtn) {
       skipBtn.addEventListener('click', () => {
@@ -2025,7 +2027,7 @@
       });
     }
     const all = WS.buildUnifiedWeatherPayload(days, days.some(d => d.sourceType === 'forecast'), days.some(d => d.sourceType === 'historical'));
-    return Object.assign({}, main, all, { sourceNote: main.sourceNote, updatedText: main.updatedText });
+    return Object.assign({}, main, all, { sourceNote: main.sourceNote, updatedText: main.updatedText, source: main.source });
   }
 
   function tripPlacesText() {
@@ -2144,6 +2146,15 @@
     return escapeHtml(String(w.sourceNote || '').replace(/^Source: Open-Meteo, /, '')) + (s ? ` · From <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="weather-source-link">${escapeHtml(s.name)}</a>` : '');
   }
 
+  // What a forecast can and cannot promise, in plain words
+  function cautionHtml(w) {
+    if (w.source === null) return ''; // they chose this weather themselves
+    const name = escapeHtml((w.source || { name: 'Open-Meteo' }).name), day = w.estimatedFrom ? escapeHtml(window.WeatherService.formatShortDate(w.estimatedFrom)) : '';
+    const reach = day ? `<p><strong>No forecast is available from ${day}.</strong> Forecasts do not reach that far yet, so those days show an estimate based on the last days of the forecast. Check again closer to your trip.</p>` : '';
+    const what = w.hasForecast ? `This is an approximate forecast from ${name}, not a guarantee.` : `This is the usual weather of past years from ${name}, not a forecast.`;
+    return `${reach}<p><strong>Please note:</strong> ${what} Weather can change, so a day marked rainy may stay dry and a dry day may turn wet. Check the latest forecast before you leave. FashionTravelAI does not make the forecast and is not responsible if the weather is different.</p>`;
+  }
+
   function renderUnifiedWeather(weatherData) {
     const WS = window.WeatherService;
     if (!WS || !weatherData || weatherData.error) return;
@@ -2226,6 +2237,7 @@
 
     if (sourceTextEl) {
       sourceTextEl.innerHTML = sourceHtml(weatherData);
+      document.getElementById('s2-weather-caution').innerHTML = cautionHtml(weatherData);
     }
   }
 
@@ -3161,7 +3173,7 @@
         <div class="plan-trip-weather-box">
           <div class="plan-trip-weather-main">${escapeHtml(weatherRange)}</div>
           <div class="plan-trip-source">
-            ${w ? sourceHtml(w) : ''}
+            ${w ? sourceHtml(w) : ''}${w ? `<div class="weather-caution">${cautionHtml(w)}</div>` : ''}
           </div>
         </div>
       </div>
@@ -3392,12 +3404,13 @@
     const key = pictureKey(l);
     if (!lookPictures.has(key)) {
       if (lookPictures.size > 160) lookPictures.delete(lookPictures.keys().next().value);
-      const shown = (l.outerwear || l.layer) && l.hideCoat ? Object.assign({}, l, { outerwear: null, layer: null }) : l;
-      lookPictures.set(key, window.AvatarPreview.drawLook(shown, PlannerState));
+      lookPictures.set(key, window.AvatarPreview.drawLook(shownLook(l), PlannerState));
       lookPictures.get(key).catch(() => lookPictures.delete(key));
     }
     return lookPictures.get(key);
   }
+
+  function shownLook(l) { return (l.outerwear || l.layer) && l.hideCoat ? Object.assign({}, l, { outerwear: null, layer: null }) : l; }
 
   function renderLookStage(flat, index) {
     const people = document.getElementById('look-people'), box = document.getElementById('look-stage');
@@ -3432,6 +3445,7 @@
       });
       document.getElementById('look-prev').addEventListener('click', () => lookStage.prev());
       document.getElementById('look-next').addEventListener('click', () => lookStage.next());
+      document.getElementById('look-closer-btn').addEventListener('click', (e) => { const l = stageLooks.find(x => x.dayNumber === activeResultDayNumber && x.lookIndex === activeLookIndex) || stageLooks[0]; window.ModelViewer.open(shownLook(l), PlannerState, e.currentTarget); });
       box.addEventListener('keydown', (e) => {
         if (e.target !== box) return;
         if (e.key === 'ArrowRight') { e.preventDefault(); lookStage.next(); }

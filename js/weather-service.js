@@ -483,6 +483,21 @@
     };
   }
 
+  // No forecast reaches this far. The last days of the forecast are the closest guess, and each such day says that it is one.
+  function estimateLateDays(list, forecastMap) {
+    const known = Array.from(forecastMap.entries()).filter(([, r]) => r.maxTempC !== null && r.minTempC !== null).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    if (!known.length) return;
+    const lastDay = known[known.length - 1][0], near = known.slice(-3).map(k => k[1]);
+    const mean = (key) => { const v = near.map(r => r[key]).filter(n => typeof n === 'number'); return v.length ? computeAverage(v) : null; };
+    list.forEach((d, i) => {
+      if (d.sourceType !== 'forecast' || d.date <= lastDay || d.maxTempC !== null) return;
+      list[i] = Object.assign(buildForecastDayEntry(d.date, d.dayNumber, {
+        maxTempC: mean('maxTempC'), minTempC: mean('minTempC'), feelsMaxC: null, rainProb: mean('rainProb'), precipMm: mean('precipMm'), snowfallCm: mean('snowfallCm'),
+        windKmh: mean('windKmh'), wmoCode: findMostFrequent(near.map(r => r.wmoCode)), parts: null, humidity: null
+      }), { sourceLabel: 'Estimate', estimated: true });
+    });
+  }
+
   // When no service answers, people can say what weather they expect and still get a plan
   const EXPECTED = {
     hot: { max: 34, min: 26, code: 0, mm: 0, prob: 5 }, warm: { max: 28, min: 20, code: 1, mm: 0, prob: 10 }, cool: { max: 19, min: 11, code: 2, mm: 0, prob: 10 },
@@ -629,9 +644,9 @@
         return buildHistoricalDayEntry(ymd, index + 1, archiveByMonthDay);
       });
 
-      // The backup looks about nine days ahead. A longer trip is not half answered.
-      const missing = dailyForecasts.filter(d => d.maxTempC === null && d.minTempC === null).length, fromBackup = Boolean(forecastData && forecastData.backup);
-      if (missing === dailyForecasts.length || (fromBackup && missing > 0)) {
+      const fromBackup = Boolean(forecastData && forecastData.backup);
+      estimateLateDays(dailyForecasts, forecastMap);
+      if (dailyForecasts.every(d => d.maxTempC === null && d.minTempC === null)) {
         return { error: true, message: "We couldn't get the weather. Try again." };
       }
 
@@ -936,7 +951,7 @@
     const now = new Date();
     const updatedTimeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
-    let statusLabel = 'Forecast';
+    let statusLabel = dailyForecasts.some(d => d.estimated) ? 'Forecast + Estimate' : 'Forecast';
     if (hasForecast && hasHistorical) {
       statusLabel = 'Forecast + Usual weather';
     } else if (hasHistorical) {
@@ -952,6 +967,7 @@
       hasForecast,
       hasHistorical,
       statusLabel,
+      estimatedFrom: (dailyForecasts.find(d => d.estimated) || {}).date || '',
       updatedText: hasForecast ? `Updated today at ${updatedTimeStr}` : '',
       sourceNote,
       source: fromBackup ? { name: 'MET Norway', url: 'https://www.met.no/en' } : { name: 'Open-Meteo', url: 'https://open-meteo.com/' },

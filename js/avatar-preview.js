@@ -11,7 +11,7 @@
 
   const W = 810, H = 1080, K = 1.5;                 // working picture
   const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
-  const ASSET_VER = '74';
+  const ASSET_VER = '80';
   const CX = 269.5 * K;
 
   const SKIN_SHADES = [
@@ -43,11 +43,11 @@
   const SAMPLE_OUTFITS_BY_ROLE = {
     woman: [
       { id: 'w_knit', label: 'Cardigan and skirt', topSlot: 'cardigan', topColor: 'maroon', botSlot: 'skirt', botColor: 'black', shoeSlot: 'heels', shoeColor: 'black' },
-      { id: 'w_dress', label: 'Midi dress', fullSlot: 'dress', fullColor: [122, 138, 104], shoeSlot: 'heels' },
+      { id: 'w_dress', label: 'Midi dress', adorn: { earrings: { kind: 'drop' }, necklace: { kind: 'fine' }, watch: 'brown' }, fullSlot: 'dress', fullColor: [122, 138, 104], shoeSlot: 'heels' },
       { id: 'w_blazer', label: 'Blazer and trousers', outerSlot: 'blazer', outerColor: 'charcoal', topSlot: 'shirt', topColor: 'white', botSlot: 'trousers', botColor: 'charcoal', shoeSlot: 'heels', shoeColor: 'black' },
-      { id: 'w_lehenga', label: 'Lehenga', fullSlot: 'lehenga', fullColor: 'maroon', fullColor2: 'gold' },
-      { id: 'w_saree', label: 'Saree', fullSlot: 'saree', fullColor: 'terracotta', shoeSlot: 'sandals' },
-      { id: 'w_coat', label: 'Winter coat', outerSlot: 'coat', outerColor: 'camel', topSlot: 'sweater', topColor: 'cream', botSlot: 'trousers', botColor: 'brown', shoeSlot: 'boots' }
+      { id: 'w_lehenga', label: 'Lehenga', adorn: { earrings: { kind: 'jhumka' }, necklace: { kind: 'festive' }, bangles: true }, fullSlot: 'lehenga', fullColor: 'maroon', fullColor2: 'gold' },
+      { id: 'w_saree', label: 'Saree', adorn: { earrings: { kind: 'jhumka' }, necklace: { kind: 'festive' }, bangles: true }, fullSlot: 'saree', fullColor: 'terracotta', shoeSlot: 'sandals' },
+      { id: 'w_coat', label: 'Winter coat', adorn: { gloves: 'black' }, outerSlot: 'coat', outerColor: 'camel', topSlot: 'sweater', topColor: 'cream', botSlot: 'trousers', botColor: 'brown', shoeSlot: 'boots' }
     ],
     man: [
       { id: 'm_everyday', label: 'T-shirt and jeans', teeColor: 'white', botSlot: 'jeans', botColor: 'denim', shoeSlot: 'sneakers' },
@@ -504,7 +504,157 @@
     return { l: calm(l), r: calm(r), t: layer.y0 / K, b: layer.y1 / K };
   }
 
-  async function renderModelToDataUrl(state = {}, spec = {}) {
+  /* ---------- Jewellery, watches and gloves: drawn on, so they stay sharp when you look closer ---------- */
+  const LOBES = { woman: [[363.5, 191], [443.5, 191]], man: [[362, 181], [443, 181]] };
+  const METAL = { gold: [[255, 236, 168], [212, 164, 62], [132, 90, 22]], silver: [[250, 251, 253], [186, 190, 197], [104, 109, 118]] };
+  const metalOf = (c) => METAL[['grey', 'gray', 'silver', 'white'].includes(c) ? 'silver' : 'gold'];
+  const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  function bead(g, x, y, r, m) {
+    const q = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    q.addColorStop(0, css(m[0])); q.addColorStop(0.55, css(m[1])); q.addColorStop(1, css(m[2]));
+    g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  function drawEarrings(g, lobes, kind, m, at) {
+    lobes.forEach(([lx, ly]) => {
+      const [x, y] = at(lx, ly);
+      bead(g, x, y, kind === 'jhumka' ? 3.6 : 2.9, m);
+      if (kind === 'stud') return;
+      const top = y + 5;
+      if (kind === 'drop') { bead(g, x, y + 6.5, 1.6, m); bead(g, x, y + 11, 3, m); return; }
+      const q = g.createLinearGradient(x - 6.5, 0, x + 6.5, 0);
+      q.addColorStop(0, css(m[2])); q.addColorStop(0.35, css(m[0])); q.addColorStop(0.65, css(m[1])); q.addColorStop(1, css(m[2]));
+      g.fillStyle = q;
+      g.beginPath(); g.moveTo(x - 1.2, top - 2); g.bezierCurveTo(x - 5.5, top + 1, x - 6.3, top + 5, x - 6.6, top + 9); g.quadraticCurveTo(x, top + 11.5, x + 6.6, top + 9); g.bezierCurveTo(x + 6.3, top + 5, x + 5.5, top + 1, x + 1.2, top - 2); g.fill();
+      g.strokeStyle = css(m[2], 0.7); g.lineWidth = 0.6; g.beginPath(); g.moveTo(x - 5.9, top + 5.5); g.quadraticCurveTo(x, top + 7.8, x + 5.9, top + 5.5); g.stroke();
+      for (let k = -2; k <= 2; k++) bead(g, x + k * 2.7, top + 12 - Math.abs(k) * 0.6, 1.15, m);
+      bead(g, x, top + 14.6, 1.7, [[255, 252, 244], [236, 226, 208], [170, 156, 134]]);
+    });
+  }
+  function drawNecklace(g, mid, y0, half, drop, kind, m, at) {
+    const row = (extra, narrow) => { const pts = []; for (let k = 0; k <= 28; k++) { const u = k / 28 * 2 - 1; pts.push(at(mid + u * (half - narrow) * (1 + 0.12 * (1 - u * u)), y0 + (drop + extra) * (1 - Math.pow(Math.abs(u), 2.1)))); } return pts; };
+    const line = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); };
+    if (kind === 'fine') {
+      const pts = row(0, 0), low = pts[14];
+      line(pts.map(q => [q[0], q[1] + 1]), 1.5, 'rgba(40,20,8,0.28)'); line(pts, 1.15, css(m[1])); line(pts, 0.45, css(m[0]));
+      bead(g, low[0], low[1] + 3.6, 3.1, m);
+      return;
+    }
+    line(row(1.5, 0).map(q => [q[0], q[1] + 2]), 6, 'rgba(40,20,8,0.22)');
+    [[0, 4, 1.5], [5, 1, 1.9], [10.5, -2, 2.3]].forEach(([e, n, s]) => { const pts = row(e, n); line(pts, s * 0.9, css(m[2])); pts.forEach((q, i) => { if (s < 2 || i % 2 === 0) bead(g, q[0], q[1], s, m); }); });
+    row(14.5, -3).forEach((q, i) => { if (i > 3 && i < 25 && i % 3 === 2) { bead(g, q[0], q[1], 2.6, m); bead(g, q[0], q[1], 1.3, [[236, 90, 96], [168, 26, 44], [92, 10, 22]]); bead(g, q[0], q[1] + 3.8, 1.2, [[255, 252, 244], [236, 226, 208], [170, 156, 134]]); } });
+  }
+  function acrossArm(g, w, at, y, lift) { // one line round the arm, bending towards you
+    const a = at(w.x0(y) - 0.8, y), b = at(w.x1(y) + 0.8, y);
+    g.beginPath(); g.moveTo(a[0], a[1] - lift); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + lift * 1.6, b[0], b[1] - lift);
+    return [a, b];
+  }
+  function drawWatch(g, w, at, strap, m) {
+    const y = w.y + 3, [a, b] = acrossArm(g, w, at, y, 1.2), wide = b[0] - a[0];
+    g.lineCap = 'butt';
+    const q = g.createLinearGradient(a[0], 0, b[0], 0), dark = strap.map(v => v * 0.5), pale = strap.map(v => Math.min(255, v * 1.25 + 14));
+    q.addColorStop(0, css(dark)); q.addColorStop(0.45, css(pale)); q.addColorStop(1, css(dark));
+    g.strokeStyle = 'rgba(30,16,8,0.25)'; g.lineWidth = 10.5; g.stroke(); g.strokeStyle = q; g.lineWidth = 8.6; g.stroke();
+    const x = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2, r = Math.min(9.5, wide * 0.36);
+    bead(g, x, cy, r, m);
+    const f = g.createLinearGradient(x - r, cy - r, x + r, cy + r); f.addColorStop(0, '#FFFFFF'); f.addColorStop(1, '#E4DED2');
+    g.fillStyle = f; g.beginPath(); g.arc(x, cy, r * 0.76, 0, 7); g.fill();
+    g.strokeStyle = '#2A2521'; g.lineCap = 'round'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, cy - r * 0.5); g.lineTo(x, cy); g.lineTo(x + r * 0.36, cy + r * 0.22); g.stroke();
+    g.fillStyle = '#6B635A'; for (let k = 0; k < 12; k++) g.fillRect(x + Math.cos(k * Math.PI / 6) * r * 0.64 - 0.3, cy + Math.sin(k * Math.PI / 6) * r * 0.64 - 0.3, 0.6, 0.6);
+  }
+  function drawBangles(g, w, at, m) {
+    for (let k = 0; k < 5; k++) {
+      const c = k === 1 || k === 3 ? [[236, 120, 128], [160, 30, 52], [90, 12, 28]] : m, [a, b] = acrossArm(g, w, at, w.y + 4 - k * 4.2, 1.6);
+      const q = g.createLinearGradient(a[0], 0, b[0], 0); q.addColorStop(0, css(c[2])); q.addColorStop(0.3, css(c[0])); q.addColorStop(0.55, css(c[1])); q.addColorStop(1, css(c[2]));
+      g.lineCap = 'round'; g.strokeStyle = 'rgba(40,20,8,0.3)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = q; g.lineWidth = 2.5; g.stroke();
+    }
+  }
+  // Where the bare wrist starts on each side, below the sleeve if there is one
+  function wristOf(skin, role, side) {
+    const arms = META[role]._.arm, inner = arms[2][side === 'left' ? 1 : 2], on = (x, y) => skin.data[(y * W + x) * 4 + 3] > 170;
+    const run = (y) => {
+      let x = Math.round(inner), n = 0;
+      const step = side === 'left' ? -1 : 1;
+      while (!on(x, y) && n++ < 26) x += step;
+      if (!on(x, y)) return null;
+      let a = x, b = x;
+      while (on(a - 1, y)) a--;
+      while (on(b + 1, y)) b++;
+      return b - a > 15 && b - a < 70 ? [a, b] : null;
+    };
+    for (let y = 508; y < 590; y++) {
+      const top = run(y), low = run(y + 8);
+      if (!top || !low) continue;
+      const edge = (k) => (v) => top[k] + (low[k] - top[k]) * (v - y) / 8;
+      return { y: y + 4, x0: edge(0), x1: edge(1) };
+    }
+    return null;
+  }
+
+  /* ---------- The same person from behind ---------- */
+  // Openings, buttons and the neckline are at the front: behind, the cloth simply carries on in soft folds
+  const grain = (x, y) => { const n = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return n - Math.floor(n) - 0.5; };
+  function closeBack(d, layer, mid, role, neck, until, skip) {
+    const on = (x, y) => layer.data[(y * W + x) * 4 + 3] > 200, last = Math.min(layer.y1, until), shades = [];
+    const hid = (x, y) => skip && skip.data[(y * W + x) * 4 + 3] > 60, wide = (y) => Math.min(armGap(role, Math.max(y, 380)) - 7, 96);
+    for (let y = Math.max(layer.y0, neck) + 12; y <= last; y += 3) for (let k = 0; k < 40; k += 3) for (const s of [-1, 1]) {
+      const x = Math.round(mid + s * (wide(y) - k)), q = (y * W + x) * 4;
+      if (on(x, y) && !hid(x, y)) shades.push([d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11, d[q], d[q + 1], d[q + 2]]);
+    }
+    if (shades.length < 20) return;
+    shades.sort((m, n) => m[0] - n[0]);
+    const pick = shades.slice(shades.length * 0.5 | 0, shades.length * 0.8 | 0), c = [1, 2, 3].map(k => pick.reduce((s, v) => s + v[k], 0) / pick.length); // the cloth in the light, not its shadows
+    for (let y = Math.max(layer.y0, neck - 2); y <= last; y++) {
+      let a = Math.round(mid - wide(y)), b = Math.round(mid + wide(y));
+      while (a < mid && !on(a, y)) a++;
+      while (b > mid && !on(b, y)) b--;
+      if (a >= mid && b <= mid) continue;
+      if (a >= mid) a = Math.round(2 * mid - b);
+      if (b <= mid) b = Math.round(2 * mid - a);
+      const half = (b - a) / 2, centre = (a + b) / 2, down = (y - neck) / 330;
+      for (let x = a; x <= b; x++) {
+        const u = (x - centre) / half, start = neck + 7 * (1 - Math.min(1, Math.abs(x - mid) / 40));
+        if (y < start - 1 || hid(x, y)) continue;
+        const fold = 0.05 * Math.sin(u * 5 + down * 3) * Math.min(1, down * 2) - 0.06 * Math.exp(-u * u * 60) * Math.min(1, down * 3) + grain(x, y) * 0.035;
+        const l = 1 + fold - 0.05 * u * u, soft = on(x, y) ? 13 : 1.5, k = Math.min(1, (half - Math.abs(x - centre)) / soft, (y - start + 1) / 2, (last - y + 1) / 2), p = (y * W + x) * 4;
+        for (let v = 0; v < 3; v++) d[p + v] = d[p + v] * (1 - k) + c[v] * l * k;
+        d[p + 3] = Math.max(d[p + 3], 255 * k);
+      }
+    }
+  }
+  function hairBehind(d, hair, rgb, mid, role, hidden, tied) {
+    const top = role === 'woman' ? 108 : 94, low = role === 'woman' ? 212 : 194, cy = (top + low) / 2 - 8, end = hair ? hair.y1 : low, long = end > low + 25;
+    const strand = (x, y) => { const w = x + 5 * Math.sin(y / 47 + x / 19); return grain(Math.round(w * 0.9), 7) * 0.13 + grain(Math.round(w * 0.31), 3) * 0.16 + Math.sin(w * 0.23) * 0.05; };
+    const paint = (x, y, l, k) => {
+      if (x < 0 || x >= W || y < 0 || y >= H || k <= 0 || (hidden && hidden.data[(y * W + x) * 4 + 3] > 120)) return;
+      const p = (y * W + x) * 4;
+      for (let c = 0; c < 3; c++) d[p + c] = d[p + c] * (1 - k) + (rgb[c] + 7) * l * k;
+      d[p + 3] = Math.max(d[p + 3], 255 * k);
+    };
+    // The nape: plain skin where the chin was
+    const skin = [0, 0, 0];
+    for (let x = -12; x < 12; x++) for (let c = 0; c < 3; c++) skin[c] += d[((low + 12) * W + Math.round(mid) + x) * 4 + c] / 24;
+    for (let y = low - 34; y <= low + 12; y++) for (let x = -30; x <= 30; x++) {
+      const p = (y * W + Math.round(mid) + x) * 4, k = Math.min(1, (30 - Math.abs(x)) / 9, (low + 13 - y) / 8), l = 0.98 - 0.0001 * x * x;
+      for (let c = 0; c < 3; c++) d[p + c] = d[p + c] * (1 - k) + skin[c] * l * k;
+    }
+    for (let y = hair ? hair.y0 : top; y <= Math.max(end, low); y++) {
+      let a = W, b = -1;
+      if (hair && y <= hair.y1 && (long || y < low - 34)) for (let x = Math.round(mid) - 130; x < mid + 130; x++) if (hair.data[(y * W + x) * 4 + 3] > 150) { if (x < a) a = x; if (x > b) b = x; }
+      const v = Math.abs(y - cy) / ((low - top) / 2 + 10), round = v < 1 && y <= low && (!hair || y > hair.y0 + 16) ? 38 * Math.pow(1 - Math.pow(v, 3), 0.42) : 0;
+      a = Math.min(a, mid - round); b = Math.max(b, mid + round);
+      const half = Math.max(20, (b - a) / 2), centre = (a + b) / 2;
+      for (let x = Math.round(a); x <= b; x++) {
+        const u = (x - centre) / half, stop = long ? end - 34 * Math.abs(u) - 8 * (0.5 + grain(Math.round(x / 3), 5)) : low - 5 * grain(Math.round(x / 2), 9) - 6 * u * u;
+        const shine = 0.45 * Math.exp(-Math.pow((y - top - 28 - u * u * 12) / 12, 2)) + (long ? 0.18 * Math.exp(-Math.pow((y - (low + end) / 2) / 26, 2)) : 0);
+        paint(x, y, (1.05 - 0.36 * u * u + strand(x, y)) * (1 + shine), Math.min(1, (x - a + 1) / 3, (b - x + 1) / 3, (stop - y) / (long ? 9 : 6)));
+      }
+    }
+    if (tied === 'bun') for (let y = -25; y <= 25; y++) for (let x = -25; x <= 25; x++) { const q = Math.hypot(x, y * 1.08) / 24; if (q < 1) paint(Math.round(mid + x), 158 + y, 0.72 + 0.5 * Math.exp(-((x + 7) ** 2 + (y + 9) ** 2) / 110) + 0.12 * Math.sin(Math.atan2(y, x) * 9 + q * 9) - 0.3 * q * q * q, Math.min(1, (1 - q) * 9)); }
+    if (tied === 'ponytail') for (let y = 138; y <= 345; y++) { const w = 9 + 10 * Math.sin(Math.min(1, (y - 138) / 150) * 1.9) - Math.max(0, y - 300) * 0.3, cx = mid + 3 * Math.sin(y / 40); for (let x = Math.round(cx - w); x <= cx + w; x++) { const u = (x - cx) / w; paint(x, y, 1.12 - 0.45 * u * u + strand(x, y) + (y < 146 ? -0.4 : 0), Math.min(1, (1 - Math.abs(u)) * w / 2, (345 - y) / 14)); } }
+  }
+
+  // view: { scale: 1 or 2, back: true to see the person from behind, bare: no shadow on the floor }
+  async function renderModelToDataUrl(state = {}, spec = {}, view = {}) {
     const role = roleFor(state), M = META[role];
     const has = (s) => Boolean(M[`fit/${s}`]);
     const slot = (s) => (s && has(s) ? s : null);
@@ -619,6 +769,24 @@
     if (outer) { lay(figure, lOuter, xOuter ? { tex: xOuter, box: panel(lOuter.y0, lOuter.y1) } : { max: spec.outerSlot === 'denim_jacket' ? 1.45 : 2.4 }); lay(figure, tone(windowed ? trimmed(sOut, (x, y) => (y > 400 ? 1 : 0)) : sOut)); }
     if (lVest) { lay(figure, lVest, xOuter ? { tex: xOuter, box: panel(lVest.y0, lVest.y1) } : {}); lay(figure, tone(trimmed(sOut, (x, y) => (y > 500 ? 1 : 0)))); }
     closeSeams(figure, mid, M._.arm[2][0] + (role === 'man' ? 32 : 0));
+    const wantsExtra = (k) => extras.includes(k), adorn = spec.adorn || {};
+    const gloves = adorn.gloves && (rgbFor(adorn.gloves) || [44, 44, 48]);
+    const wrist = { left: wristOf(sOut, role, 'left'), right: wristOf(sOut, role, 'right') };
+    if (gloves && wrist.left && wrist.right) {
+      const from = Math.min(wrist.left.y, wrist.right.y);
+      lay(figure, Object.assign(trimmed(sOut, (x, y) => (Math.abs(x - mid) > 50 ? Math.max(0, Math.min(1, (y - from) / 3)) : 0)), { tint: gloves }), { soft: 0.75, max: 1.5 });
+      for (let y = Math.round(from) + 3; y < 680; y++) for (const s of [-1, 1]) { // no skin shows between the fingers
+        let a = -1, b = -1;
+        for (let k = 50; k < 200; k++) if (sOut.data[(y * W + Math.round(mid + s * k)) * 4 + 3] > 120) { if (a < 0) a = k; b = k; }
+        if (a >= 0) for (let k = a; k <= b; k++) { const p = (y * W + Math.round(mid + s * k)) * 4; if (figure[p] - figure[p + 2] > 34 && figure[p] > 90) for (let c = 0; c < 3; c++) figure[p + c] = gloves[c] * 0.6; }
+      }
+    }
+    if (view.back) {
+      const neck = (role === 'woman' ? 236 : 221) - (['shirt', 'shirt_loose', 'open_shirt', 'sherwani'].includes(outer || top || full) ? 8 : 0), body = ['dress', 'short_dress', 'saree', 'lehenga_skirt'].includes(full);
+      if (leh || lBelly) for (let y = 430; y < 560; y++) for (let k = -9; k <= 9; k++) { const p = (y * W + Math.round(mid) + k) * 4, q = (y * W + Math.round(mid) + 9 + (9 + k) - 36) * 4; for (let c = 0; c < 3; c++) figure[p + c] = figure[q + c]; }
+      const cloths = [[lTop, (windowed || !outer) && !xTop, 900], [lBlouse, !xBlouse, 900], [leh ? null : lFull, !cloth && !xFull, body ? 760 : 560], [lOuter, Boolean(outer) && !xOuter, 1000], [lVest, !xOuter, 900]];
+      cloths.forEach(([l, on, until]) => { if (l && on) closeBack(figure, l, mid, role, neck, until, l === lBlouse || !outer ? lDrape : null); });
+    }
     lay(figure, lBag);
     // Shadows of the hair on the neck belong to another photo, so the neck comes from this one
     const neckLine = role === 'woman' ? 212 : 200, skinL = M._.skin[0] * 0.299 + M._.skin[1] * 0.587 + M._.skin[2] * 0.114;
@@ -627,8 +795,8 @@
       const p = (y * W + x) * 4, l = head.data[p] * 0.299 + head.data[p + 1] * 0.587 + head.data[p + 2] * 0.114;
       return Math.max(0, Math.min(1, (l / skinL - 0.52) / 0.16)) * Math.max(0, Math.min(1, 1 - (y - neckLine) / 20));
     }), true));
-    if (face) lay(figure, tone(face, true));
-    if (lBeard) lay(figure, lBeard, { soft: hairSoft, max: 1.9, ref: Math.max(26, lBeard.med) });
+    if (face && !view.back) lay(figure, tone(face, true));
+    if (lBeard && !view.back) lay(figure, lBeard, { soft: hairSoft, max: 1.9, ref: Math.max(26, lBeard.med) });
     let hair = lHair;
     if (hair && wear && ['cap', 'sunhat', 'beanie'].includes(wear)) {
       // The front edge of the hat on the forehead: hair shows only below it
@@ -643,9 +811,11 @@
     }
     if (wear === 'sunhat') lay(figure, lHat); // the brim goes round behind the hair
     if (hair) lay(figure, hair, { soft: hairSoft, max: 1.7, ref: Math.max(26, hair.med) });
+    if (view.back && wear !== 'hijab' && style !== 'bald') hairBehind(figure, wear === 'turban' ? null : lHair, hairRgb, mid, role, lHat, wear ? '' : (style === 'tied' && role === 'woman' ? 'bun' : (/ponytail/.test(style) ? 'ponytail' : '')));
     if (wear !== 'sunhat') lay(figure, lHat);
+    if (view.back && wear === 'hijab') closeBack(figure, lHat, mid, role, lHat.y0 + 4, 330, null);
     lay(figure, lScarf);
-    lay(figure, lGlasses);
+    if (!view.back) lay(figure, lGlasses);
 
     // Shape the whole figure
     const c1 = document.createElement('canvas');
@@ -669,9 +839,10 @@
       g2.drawImage(c1, l, y, rr - l, 1, dl, y, dr - dl, 1);
     }
 
-    const out = document.createElement('canvas');
-    out.width = CROP.w; out.height = CROP.h;
+    const out = document.createElement('canvas'), big = view.scale || 1;
+    out.width = CROP.w * big; out.height = CROP.h * big;
     const g = out.getContext('2d');
+    g.scale(big, big);
     g.imageSmoothingQuality = 'high';
     const floor = 1022 - CROP.y;
     const shGrad = g.createRadialGradient(0, 0, 8, 0, 0, 150);
@@ -682,12 +853,38 @@
     g.translate(CROP.w / 2, floor + 4);
     g.scale(1, 0.12);
     g.fillStyle = shGrad;
-    g.fillRect(-160, -160, 320, 320);
+    if (!view.bare) g.fillRect(-160, -160, 320, 320);
     g.restore();
     const hs = heightScale(state);
     g.translate(CROP.w / 2, floor);
     g.scale(hs, hs);
     g.drawImage(c2, -CX, -1022);
+
+    // The same change of shape as the figure, for things drawn on top of it
+    const at = (x, y) => {
+      const [sb, sa] = rowScale((y + 0.5) / H, state), half = armGap(role, y), off = x - CX;
+      return [Math.abs(off) > half ? Math.sign(off) * (half * sb + (Math.abs(off) - half) * sa) : off * sb, y - 1022];
+    };
+    const covered = ['hijab', 'beanie'].includes(wear), collar = ['blazer', 'coat', 'coat_men', 'waterproof_jacket', 'denim_jacket'].includes(outer) || ['shirt', 'shirt_loose', 'hoodie'].includes(top);
+    const festive = leh || full === 'saree' || full === 'kurta_set';
+    const ears = adorn.earrings || (wantsExtra('earrings') ? { kind: festive ? 'jhumka' : 'drop', color: 'gold' } : null);
+    const neck = adorn.necklace || (wantsExtra('necklace') ? { kind: festive ? 'festive' : 'fine', color: 'gold' } : null);
+    if (ears && !covered && !(view.back && lHair && lHair.y1 > 232 && !/ponytail|braid/.test(style))) drawEarrings(g, LOBES[role], role === 'man' ? 'stud' : ears.kind, metalOf(ears.color), at);
+    if (neck && !view.back && wear !== 'hijab' && !lScarf && !['sherwani'].includes(full)) {
+      const y0 = role === 'woman' ? 226 : 214;
+      if (collar) drawNecklace(g, mid, y0 + 16, 17, 20, 'fine', metalOf(neck.color), at);
+      else drawNecklace(g, mid, y0, role === 'woman' ? 31 : 36, neck.kind === 'fine' ? 40 : 26, neck.kind, metalOf(neck.color), at);
+    }
+    if (gloves) ['left', 'right'].forEach(s => {
+      const w = wrist[s];
+      if (!w) return;
+      for (let k = 0; k < 5; k++) { acrossArm(g, w, at, w.y - 3 + k * 2.4, 0.8); g.lineCap = 'butt'; g.strokeStyle = css(gloves.map(v => v * (k % 2 ? 0.82 : 1.18) + 6)); g.lineWidth = 2.7; g.stroke(); }
+    });
+    else {
+      const strap = adorn.watch || (wantsExtra('watch') ? 'brown' : '');
+      if (strap && wrist.left) drawWatch(g, wrist.left, at, rgbFor(strap) || [90, 60, 40], metalOf(role === 'man' ? 'silver' : 'gold'));
+      if ((adorn.bangles || wantsExtra('bangles')) && role === 'woman' && wrist.right) drawBangles(g, wrist.right, at, metalOf('gold'));
+    }
     return out.toDataURL('image/webp', 0.92);
   }
 
@@ -787,6 +984,12 @@
     if (shoes) { spec.shoeSlot = mapItemNameToSlot(shoes.name, role, 'shoes', shoes.subCategory); spec.shoeColor = shoes.rgb || shoes.color; }
     (day.accessories || (day.accessory ? [day.accessory] : [])).forEach(it => {
       const an = `${it.name || ''} ${it.subCategory || ''}`.toLowerCase(), c = it.isUserOwned ? it.rgb || it.color : it.color;
+      const adorn = spec.adorn = spec.adorn || {};
+      if (/necklace|chain|pendant|mangalsutra/.test(an)) { adorn.necklace = { kind: /festive|set|choker|heavy/.test(an) ? 'festive' : 'fine', color: it.color }; return; }
+      if (/bangle|bracelet|kada/.test(an)) { adorn.bangles = true; return; }
+      if (/watch/.test(an)) { adorn.watch = it.color || 'brown'; return; }
+      if (/glove/.test(an)) { adorn.gloves = it.color || 'black'; return; }
+      if (/earring|jhumk|jewel|stud|hoop/.test(an)) { adorn.earrings = { kind: /jhumk|statement|festive/.test(an) ? 'jhumka' : (/small|stud/.test(an) ? 'stud' : 'drop'), color: it.color }; return; }
       if (/bag|tote|clutch/.test(an)) { spec.bagSlot = 'handbag'; spec.bagColor = c; }
       else if (/dupatta|stole/.test(an)) spec.drapeColor = c;
       else if (/beanie|knitted cap/.test(an)) { spec.extras.push('beanie'); spec.hatColor = c; }
@@ -802,6 +1005,8 @@
   const PIECE_KIND = { layer: 'outer', full: 'full', top: 'top', bottom: 'bottom', outerwear: 'outer', footwear: 'shoes' };
   const SMALL = {
     jewellery: '<path d="M34 30c0-8 12-8 12 0M40 30v10" stroke-width="3"/><circle cx="40" cy="54" r="13"/><path d="M29 66l4 10M40 68v12M51 66l-4 10" stroke-width="3"/><path d="M82 30c0-8 12-8 12 0M88 30v10" stroke-width="3"/><circle cx="88" cy="54" r="13"/><path d="M77 66l4 10M88 68v12M99 66l-4 10" stroke-width="3"/>',
+    necklace: '<path d="M22 20c4 46 24 66 42 66s38-20 42-66" stroke-width="4"/><circle cx="64" cy="98" r="11" fill="C"/>',
+    bangles: '<ellipse cx="64" cy="44" rx="42" ry="18"/><ellipse cx="64" cy="62" rx="42" ry="18"/><ellipse cx="64" cy="80" rx="42" ry="18"/>',
     watch: '<rect x="50" y="8" width="28" height="112" rx="8" fill="C" stroke="none"/><circle cx="64" cy="64" r="27" fill="#FBF8F2"/><path d="M64 48v16l11 7" stroke-width="3"/>',
     gloves: '<path d="M30 112V58c0-6 8-6 8 0V30c0-7 9-7 9 0v22-30c0-7 9-7 9 0v30-26c0-7 9-7 9 0v34l6-9c5-6 11-2 8 4L66 92v20z" fill="C"/>',
     belt: '<rect x="8" y="52" width="112" height="22" rx="5" fill="C" stroke="none"/><rect x="46" y="44" width="34" height="38" rx="5" fill="none"/>'
@@ -814,7 +1019,7 @@
   }
   async function drawPiece(item, role, state) {
     const M = META[role], sub = item.subCategory || '', all = `${item.name || ''} ${sub}`.toLowerCase();
-    const small = /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
+    const small = /necklace|chain|pendant/.test(all) ? 'necklace' : /bangle|bracelet/.test(all) ? 'bangles' : /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
     if (small) {
       const c = rgbFor(item.color) || [150, 120, 80], css = `rgb(${c.join(',')})`;
       return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="${css}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${SMALL[small].replace(/"C"/g, `"${css}"`)}</svg>`)}`;
@@ -963,6 +1168,12 @@
   window.AvatarPreview = {
     renderProfileAvatar,
     renderItineraryAvatar,
+    // Sharp front and back pictures for the viewer that zooms and turns
+    drawForViewer: async (look, state) => {
+      const st = state || {}, spec = look ? specForDay(look, roleFor(st), st) : (activeSampleOutfit || {});
+      const front = await renderModelToDataUrl(st, spec, { scale: 2, bare: true });
+      return { front, back: await renderModelToDataUrl(st, spec, { scale: 2, bare: true, back: true }), role: roleFor(st) };
+    },
     drawLook: (look, state) => { const run = dayQueue.then(() => renderModelToDataUrl(state || {}, specForDay(look, roleFor(state), state))); dayQueue = run.catch(() => null); return run; },
     pieceThumb
   };

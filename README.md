@@ -40,7 +40,8 @@ HTML, CSS and plain JavaScript.
 | `js/planner.js` | the 5 steps and the results page |
 | `js/recommendation-engine.js` | chooses and layers the outfits |
 | `js/weather-service.js` | place search and weather |
-| `js/avatar-preview.js` | draws the clothes on the model |
+| `js/avatar-preview.js` | draws the clothes, jewellery, watch and gloves on the model |
+| `js/model-viewer.js` | zooms into the model and turns it round |
 | `js/wardrobe-vision.js`, `js/clothes-worker.js`, `js/clothes-core.js` | read clothes from photos |
 | `js/prices.js` | price ranges and what a budget can buy |
 | `js/colors.js` | colour names and matching |
@@ -64,7 +65,8 @@ Then open http://localhost:8080. On Windows you can also double-click `Start web
 - A photo of someone who already wears layers is read as one top.
 - Hair, hands or the edge of the photo can hide part of a garment. The site warns about this.
 - Prices are ranges checked in December 2026, not live prices.
-- Earrings, watches and gloves are listed but not drawn on the model.
+- The model turns all the way round, but its sides and back are worked out from the front picture, so they are approximate.
+- Forecasts reach 9 to 16 days. Later days show an estimate or the usual weather of past years, and say so.
 - The clothes reader uses the SegFormer clothes model, whose licence limits commercial use. It must be replaced or licensed before the site earns money.
 
 ## Credits

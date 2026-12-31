@@ -17,13 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=77">
-  <link rel="stylesheet" href="css/base.css?v=77">
-  <link rel="stylesheet" href="css/components.css?v=77">
-  <link rel="stylesheet" href="css/landing.css?v=77">
-  <link rel="stylesheet" href="css/planner.css?v=77">
-  <link rel="stylesheet" href="css/refine.css?v=77">
-  <link rel="stylesheet" href="css/stage.css?v=77">
+  <link rel="stylesheet" href="css/variables.css?v=81">
+  <link rel="stylesheet" href="css/base.css?v=81">
+  <link rel="stylesheet" href="css/components.css?v=81">
+  <link rel="stylesheet" href="css/landing.css?v=81">
+  <link rel="stylesheet" href="css/planner.css?v=81">
+  <link rel="stylesheet" href="css/refine.css?v=81">
+  <link rel="stylesheet" href="css/stage.css?v=81">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -222,12 +222,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=77" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=77" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=77" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=77" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=77" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=77" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=81" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=81" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=81" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=81" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=81" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=81" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -571,6 +571,7 @@
             <div class="model-stage-canvas-wrap" id="profile-live-avatar-container">
               <!-- Populated live by AvatarPreview -->
             </div>
+            <button type="button" class="closer-btn" id="model-closer-btn">Zoom and turn</button>
           </div>
 
           <!-- Right: Model Options (Small top who choice + 3 compact tabs) -->
@@ -751,6 +752,10 @@
                   <button type="button" class="compact-pill-btn woman-only-opt" data-extra="hijab">Hijab</button>
                   <button type="button" class="compact-pill-btn man-only-opt" data-extra="turban" style="display: none;">Turban</button>
                   <button type="button" class="compact-pill-btn man-only-opt" data-extra="cap" style="display: none;">Cap</button>
+                  <button type="button" class="compact-pill-btn" data-extra="earrings">Earrings</button>
+                  <button type="button" class="compact-pill-btn" data-extra="necklace">Necklace</button>
+                  <button type="button" class="compact-pill-btn" data-extra="watch">Watch</button>
+                  <button type="button" class="compact-pill-btn woman-only-opt" data-extra="bangles">Bangles</button>
                 </div>
               </div>
             </div>
@@ -917,6 +922,7 @@
               <div class="weather-source-footer" id="s2-weather-source-footer">
                 <span id="s2-weather-source-text"></span>
               </div>
+              <div class="weather-caution" id="s2-weather-caution"></div>
             </div>
           </div>
         </div>
@@ -1270,6 +1276,7 @@
                 <div class="look-people" id="look-people"></div>
                 <button type="button" class="look-arrow is-prev" id="look-prev" aria-label="Previous outfit">←</button>
                 <button type="button" class="look-arrow is-next" id="look-next" aria-label="Next outfit">→</button>
+                <button type="button" class="closer-btn" id="look-closer-btn">Zoom and turn</button>
                 <div class="look-tray" id="look-tray" hidden></div>
               </div>
               <div class="plan-day-col" id="results-active-day-card"></div>
@@ -1478,17 +1485,18 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/colors.js?v=77"></script>
-  <script src="js/stage.js?v=77"></script>
-  <script src="js/main.js?v=77"></script>
-  <script src="js/animations.js?v=77"></script>
-  <script src="js/storage-service.js?v=77"></script>
-  <script src="js/wardrobe-vision.js?v=77"></script>
-  <script src="js/weather-service.js?v=77"></script>
-  <script src="js/recommendation-engine.js?v=77"></script>
-  <script src="js/prices.js?v=77"></script>
-  <script src="js/avatar-preview.js?v=77"></script>
-  <script src="js/planner.js?v=77"></script>
-  <script src="js/account.js?v=77"></script>
+  <script src="js/colors.js?v=81"></script>
+  <script src="js/stage.js?v=81"></script>
+  <script src="js/main.js?v=81"></script>
+  <script src="js/animations.js?v=81"></script>
+  <script src="js/storage-service.js?v=81"></script>
+  <script src="js/wardrobe-vision.js?v=81"></script>
+  <script src="js/weather-service.js?v=81"></script>
+  <script src="js/recommendation-engine.js?v=81"></script>
+  <script src="js/prices.js?v=81"></script>
+  <script src="js/avatar-preview.js?v=81"></script>
+  <script src="js/model-viewer.js?v=81"></script>
+  <script src="js/planner.js?v=81"></script>
+  <script src="js/account.js?v=81"></script>
 </body>
 </html>
