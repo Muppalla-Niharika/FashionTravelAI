@@ -295,7 +295,7 @@ button, input, select, textarea { font-family: inherit; }
   #step-view-01 .model-stage-canvas-wrap.model-stage-circle { order: 1; position: sticky; top: 64px; z-index: 20; height: 270px; border-radius: 18px; background: #FFFDF9; box-shadow: 0 10px 24px rgba(42, 34, 24, 0.12); }
   #step-view-01 .model-options-pane { order: 2; }
   #step-view-01 .model-sample-clothes-tray { order: 1; align-self: stretch; min-width: 0; }
-  #step-view-01 .model-builder-box .sample-tray-chips.doll-thumb-grid { display: flex !important; flex-wrap: nowrap; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.35rem; scroll-snap-type: x proximity; }
+  #step-view-01 .model-builder-box .sample-tray-chips.doll-thumb-grid { display: flex !important; justify-content: flex-start; flex-wrap: nowrap; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.35rem; scroll-snap-type: x proximity; }
   #step-view-01 .model-builder-box .sample-outfit-chip { flex: 0 0 92px; scroll-snap-align: start; }
   #step-view-01 .model-builder-box { overflow: visible; }
   .stop-row { flex-wrap: wrap; }
