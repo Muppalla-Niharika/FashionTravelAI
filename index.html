@@ -17,13 +17,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=83">
-  <link rel="stylesheet" href="css/base.css?v=83">
-  <link rel="stylesheet" href="css/components.css?v=83">
-  <link rel="stylesheet" href="css/landing.css?v=83">
-  <link rel="stylesheet" href="css/planner.css?v=83">
-  <link rel="stylesheet" href="css/refine.css?v=83">
-  <link rel="stylesheet" href="css/stage.css?v=83">
+  <link rel="stylesheet" href="css/variables.css?v=84">
+  <link rel="stylesheet" href="css/base.css?v=84">
+  <link rel="stylesheet" href="css/components.css?v=84">
+  <link rel="stylesheet" href="css/landing.css?v=84">
+  <link rel="stylesheet" href="css/planner.css?v=84">
+  <link rel="stylesheet" href="css/refine.css?v=84">
+  <link rel="stylesheet" href="css/stage.css?v=84">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -52,6 +52,7 @@
           <li><a href="#demo-showcase" class="nav-link">Places</a></li>
           <li><a href="#calendar-preview" class="nav-link">Calendar</a></li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+          <li><button type="button" class="nav-link open-group">Group</button></li>
           <li><button type="button" class="nav-link open-history">History</button></li>
         </ul>
       </nav>
@@ -80,6 +81,7 @@
       <li><a href="#demo-showcase" class="drawer-link">Places</a></li>
       <li><a href="#calendar-preview" class="drawer-link">Calendar</a></li>
       <li><a href="#how-it-works" class="drawer-link">How it works</a></li>
+      <li><button type="button" class="drawer-link open-group">Group</button></li>
       <li><button type="button" class="drawer-link open-history">History</button></li>
     </ul>
     <button class="btn btn-primary drawer-cta trigger-start-planning" type="button">
@@ -124,6 +126,7 @@
                   See example outfits
                 </a>
                 <button class="hero-example-link" type="button" id="hero-example-trip-btn">Open an example trip: Lake Como, 4 days</button>
+                <button class="hero-example-link open-group" type="button">Plan with friends: make a group code</button>
 
               </div>
 
@@ -222,12 +225,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=83" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=83" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=83" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=83" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=83" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=83" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=84" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=84" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=84" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=84" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=84" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=84" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -1486,19 +1489,64 @@
     </div>
   </div>
 
+  <!-- Trip group: a code to join, and a chat -->
+  <div class="wardrobe-modal-overlay" id="group-modal" role="dialog" aria-modal="true" aria-labelledby="group-title" style="display: none;">
+    <div class="wardrobe-modal-dialog history-dialog group-dialog">
+      <div class="history-head">
+        <h2 class="wardrobe-modal-title" id="group-title">Plan with friends</h2>
+        <button type="button" class="modal-close-btn" id="group-close" aria-label="Close group">&times;</button>
+      </div>
+      <div id="group-start">
+        <p class="history-note">Make a code and send it to your friends. Everyone with the code can chat here about where to go and what to do. No account needed.</p>
+        <label class="modal-label" for="group-me">Your name</label>
+        <input class="modal-input" id="group-me" type="text" autocomplete="given-name" maxlength="24">
+        <h3>Make a new group</h3>
+        <label class="modal-label" for="group-name">Group name</label>
+        <input class="modal-input" id="group-name" type="text" autocomplete="off" maxlength="40" placeholder="Our trip">
+        <label class="modal-label" for="group-size">How many members, with you? (2 to 20)</label>
+        <input class="modal-input" id="group-size" type="number" inputmode="numeric" min="2" max="20" value="4">
+        <div class="history-actions"><button type="button" class="btn btn-primary btn-sm" id="group-make">Make a group code</button></div>
+        <h3>Or join a group</h3>
+        <label class="modal-label" for="group-enter">Group code</label>
+        <input class="modal-input group-enter" id="group-enter" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
+        <div class="history-actions"><button type="button" class="btn btn-secondary btn-sm" id="group-join">Join</button></div>
+      </div>
+      <div id="group-room" hidden>
+        <div class="group-top">
+          <div><span class="history-note">Group code</span><strong id="group-code"></strong></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="group-invite">Invite friends</button>
+        </div>
+        <p class="history-note" id="group-count"></p>
+        <ul class="group-people" id="group-people"></ul>
+        <ol class="group-chat" id="group-chat" role="log" aria-label="Group messages" tabindex="0"></ol>
+        <form id="group-say" class="group-say">
+          <input class="modal-input" id="group-text" type="text" maxlength="500" autocomplete="off" aria-label="Your message" placeholder="Write a message">
+          <button type="submit" class="btn btn-primary btn-sm" id="group-send">Send</button>
+        </form>
+        <div class="history-actions">
+          <button type="button" class="saved-trip-delete-btn" id="group-trip">Send my trip to the group</button>
+          <button type="button" class="saved-trip-delete-btn" id="group-leave">Leave group</button>
+          <button type="button" class="saved-trip-delete-btn" id="group-end">End group</button>
+        </div>
+      </div>
+      <p class="history-msg" id="group-msg" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
   <!-- Scripts -->
-  <script src="js/colors.js?v=83"></script>
-  <script src="js/stage.js?v=83"></script>
-  <script src="js/main.js?v=83"></script>
-  <script src="js/animations.js?v=83"></script>
-  <script src="js/storage-service.js?v=83"></script>
-  <script src="js/wardrobe-vision.js?v=83"></script>
-  <script src="js/weather-service.js?v=83"></script>
-  <script src="js/recommendation-engine.js?v=83"></script>
-  <script src="js/prices.js?v=83"></script>
-  <script src="js/avatar-preview.js?v=83"></script>
-  <script src="js/model-viewer.js?v=83"></script>
-  <script src="js/planner.js?v=83"></script>
-  <script src="js/account.js?v=83"></script>
+  <script src="js/colors.js?v=84"></script>
+  <script src="js/stage.js?v=84"></script>
+  <script src="js/main.js?v=84"></script>
+  <script src="js/animations.js?v=84"></script>
+  <script src="js/storage-service.js?v=84"></script>
+  <script src="js/wardrobe-vision.js?v=84"></script>
+  <script src="js/weather-service.js?v=84"></script>
+  <script src="js/recommendation-engine.js?v=84"></script>
+  <script src="js/prices.js?v=84"></script>
+  <script src="js/avatar-preview.js?v=84"></script>
+  <script src="js/model-viewer.js?v=84"></script>
+  <script src="js/planner.js?v=84"></script>
+  <script src="js/account.js?v=84"></script>
+  <script src="js/group.js?v=84"></script>
 </body>
 </html>

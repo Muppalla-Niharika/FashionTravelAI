@@ -502,3 +502,26 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
 .pdf-caution { display: none; }
 @media print { .pdf-caution { display: block !important; break-inside: avoid; margin-top: 5mm; padding: 2.5mm 3mm; border: 0.5pt solid #CFC4B2; border-radius: 2mm; font-size: 9pt; line-height: 1.45; color: #4B453C; } .pdf-caution:empty { display: none !important; } .pdf-caution p { margin: 0 0 1.5mm; } }
 @media (max-width: 480px) { .wear-keep { flex: 1 1 100%; white-space: nowrap; } div:has(> .wear-keep) { flex-wrap: wrap; } }
+
+/* Trip group */
+.group-dialog { max-width: 560px; }
+.group-enter { text-transform: uppercase; letter-spacing: 0.12em; }
+.group-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border-radius: 12px; background: var(--bg-primary); }
+.group-top .history-note { display: block; }
+#group-code { font-size: 1.45rem; letter-spacing: 0.1em; }
+#group-count { margin-top: 0.8rem; }
+.group-people { list-style: none; display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0.2rem 0 0.8rem; padding: 0; font-weight: 600; font-size: 0.95rem; }
+.group-people li { display: flex; align-items: center; min-height: 32px; }
+.group-chat { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; height: min(38vh, 340px); min-height: 150px; margin: 0; padding: 0.9rem; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 12px; background: #FFFDF9; }
+.group-chat li { max-width: 84%; align-self: flex-start; }
+.group-chat li.mine { align-self: flex-end; }
+.group-chat .by { display: block; font-size: 0.82rem; font-weight: 600; color: #5E574C; }
+.group-chat .mine .by { text-align: right; }
+.group-chat time { font-weight: 400; }
+.group-chat p { padding: 0.5rem 0.8rem; border-radius: 12px; background: #F1EADF; color: var(--ink); overflow-wrap: anywhere; }
+.group-chat .mine p { background: #E3E9DF; }
+.group-chat .quiet { max-width: none; color: #5E574C; }
+.group-say { display: flex; gap: 0.6rem; margin-top: 0.7rem; }
+.group-say .modal-input { flex: 1; min-width: 0; }
+#group-code { white-space: nowrap; }
+@media (max-width: 560px) { #group-code { font-size: 1.15rem; letter-spacing: 0.05em; } .group-dialog .modal-input { font-size: 16px; } }

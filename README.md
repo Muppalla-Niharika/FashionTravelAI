@@ -26,6 +26,7 @@ Then it shows:
 - what you still need to buy or borrow, with approximate prices in India and what your budget can cover
 - the whole plan as a PDF
 - a history of your trips, which you can open again or delete
+- a trip group: make a code for 2 to 20 people, and chat about where to go (no account needed)
 
 ## Privacy
 

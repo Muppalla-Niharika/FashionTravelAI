@@ -5,6 +5,7 @@ document.getElementById('privacyDeleteBtn').addEventListener('click', () => {
   try {
     localStorage.removeItem('ftai_trip_state_v2');
     localStorage.removeItem('ftai_my_trips_v1');
+    localStorage.removeItem('ftai_group_v1');
     sessionStorage.clear();
   } catch (e) { ok = false; }
   const done = () => { status.textContent = ok ? 'All your saved trips and photos are deleted from this device.' : 'Your browser blocked this. Clear the site data in your browser settings.'; };
