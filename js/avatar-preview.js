@@ -1072,7 +1072,7 @@
       <div class="sample-tray-chips doll-thumb-grid">
         ${list.map(o => `
           <button type="button" class="sample-outfit-chip doll-thumb-card${activeSampleOutfit && activeSampleOutfit.id === o.id ? ' active' : ''}" data-sample-id="${o.id}" draggable="true" aria-pressed="${Boolean(activeSampleOutfit && activeSampleOutfit.id === o.id)}">
-            <img src="assets/models/${role}/looks/${o.id}.webp?v=${ASSET_VER}" alt="" class="doll-thumb-img" draggable="false">
+            <img src="assets/models/${role}/looks/${o.id}.webp?v=${ASSET_VER}" alt="" class="doll-thumb-img" loading="lazy" draggable="false">
             <span class="doll-thumb-name">${o.label}</span>
           </button>`).join('')}
       </div>`;

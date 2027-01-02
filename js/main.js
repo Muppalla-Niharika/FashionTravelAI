@@ -25,12 +25,23 @@ function initHeroSlideshow() {
     { key: 'evening', word: 'Evening', text: 'A satin dress and easy heels for dinner', alt: 'Woman in a long rust satin dress' }
   ];
   const word = document.getElementById('wx-word'), title = document.getElementById('wx-title'), text = document.getElementById('wx-text');
+  const SIZE = {sunny: [240, 860], breezy: [258, 860], festive: [308, 860], chilly: [279, 860], temple: [267, 860], evening: [321, 860]};
+  // The first person is already in the page. The others wait for her, so she is never held up.
+  const first = people.querySelector('img');
+  people.textContent = '';
+  const here = (img) => img && img.complete && img.naturalWidth > 0;
+  const mark = (img) => { if (here(img)) img.classList.add('is-here'); else img.addEventListener('load', () => img.classList.add('is-here'), { once: true }); };
+  let others = false;
+  const fetchOthers = () => { others = true; people.querySelectorAll('img[data-src]').forEach(img => { img.src = img.dataset.src; img.removeAttribute('data-src'); }); };
   const show = window.LookStage.create(people, {
     loop: true,
     keep: true,
     fill: (i, f) => {
       if (f.firstChild) return;
-      f.innerHTML = `<img src="assets/stage/${LOOKS[i].key}.webp" alt="${LOOKS[i].alt}" decoding="async" draggable="false">`;
+      if (i === 0 && first) { f.appendChild(first); mark(first); return; }
+      const l = LOOKS[i];
+      f.innerHTML = `<img class="soft-${l.key}" ${others ? 'src' : 'data-src'}="assets/stage/${l.key}.webp?v=86" width="${SIZE[l.key][0]}" height="${SIZE[l.key][1]}" alt="${l.alt}" decoding="async" draggable="false">`;
+      mark(f.firstChild);
     },
     onChange: (i) => {
       const l = LOOKS[i];
@@ -45,10 +56,14 @@ function initHeroSlideshow() {
   });
   show.set(LOOKS.length, 0);
   word.classList.add('is-in');
+  if (!first || here(first)) fetchOthers();
+  else ['load', 'error'].forEach(e => first.addEventListener(e, fetchOthers, { once: true }));
 
+  // Nobody walks to the front before their picture is there
+  const nextIsHere = () => here(people.querySelector('.stage-fig[data-pos="r1"] img'));
   let resting = false, timer = null;
   const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const run = () => { clearInterval(timer); if (!calm) timer = setInterval(() => { if (!resting && !document.hidden) show.next(); }, 4200); };
+  const run = () => { clearInterval(timer); if (!calm) timer = setInterval(() => { if (!resting && !document.hidden && nextIsHere()) show.next(); }, 4200); };
   ['mouseenter', 'focusin'].forEach(e => stage.addEventListener(e, () => { resting = true; }));
   ['mouseleave', 'focusout'].forEach(e => stage.addEventListener(e, () => { resting = false; }));
   stage.addEventListener('pointerup', run);

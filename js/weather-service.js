@@ -161,7 +161,62 @@
     return Object.assign({}, place, { name: said, displayName: [said, place.state, place.country].filter(Boolean).join(', '), alsoCalled: place.name });
   }
 
+  /* A whole country has no single weather, and a small town can share its name (Germany is also a town in Georgia, USA).
+     So typing a country offers its well-known cities instead. */
+  const COUNTRY_CITIES = {
+    DE: [['Berlin', 52.52, 13.405], ['Munich', 48.137, 11.575], ['Hamburg', 53.551, 9.994], ['Frankfurt', 50.11, 8.682], ['Cologne', 50.938, 6.96]],
+    FR: [['Paris', 48.857, 2.352], ['Nice', 43.71, 7.262], ['Lyon', 45.764, 4.836], ['Strasbourg', 48.573, 7.752]],
+    IT: [['Rome', 41.903, 12.496], ['Venice', 45.44, 12.316], ['Florence', 43.77, 11.256], ['Milan', 45.464, 9.19]],
+    ES: [['Barcelona', 41.385, 2.173], ['Madrid', 40.417, -3.704], ['Seville', 37.389, -5.984]],
+    GB: [['London', 51.507, -0.128], ['Edinburgh', 55.953, -3.188], ['Manchester', 53.481, -2.242]],
+    CH: [['Zurich', 47.377, 8.542], ['Interlaken', 46.686, 7.863], ['Geneva', 46.204, 6.143], ['Lucerne', 47.05, 8.309]],
+    AT: [['Vienna', 48.208, 16.374], ['Salzburg', 47.81, 13.055], ['Innsbruck', 47.269, 11.404]],
+    NL: [['Amsterdam', 52.368, 4.904], ['Rotterdam', 51.924, 4.478]],
+    GR: [['Athens', 37.984, 23.728], ['Santorini', 36.393, 25.461], ['Mykonos', 37.447, 25.329]],
+    PT: [['Lisbon', 38.722, -9.139], ['Porto', 41.158, -8.629]],
+    TR: [['Istanbul', 41.008, 28.978], ['Goreme', 38.643, 34.829], ['Antalya', 36.897, 30.713]],
+    US: [['New York', 40.713, -74.006], ['Los Angeles', 34.052, -118.244], ['San Francisco', 37.775, -122.419], ['Las Vegas', 36.17, -115.14]],
+    CA: [['Toronto', 43.653, -79.383], ['Vancouver', 49.283, -123.121], ['Banff', 51.178, -115.571]],
+    AU: [['Sydney', -33.869, 151.209], ['Melbourne', -37.814, 144.963], ['Gold Coast', -28.017, 153.4]],
+    NZ: [['Auckland', -36.851, 174.763], ['Queenstown', -45.031, 168.663]],
+    JP: [['Tokyo', 35.676, 139.65], ['Kyoto', 35.012, 135.768], ['Osaka', 34.694, 135.502]],
+    KR: [['Seoul', 37.567, 126.978], ['Busan', 35.18, 129.076], ['Jeju City', 33.5, 126.531]],
+    CN: [['Beijing', 39.904, 116.407], ['Shanghai', 31.23, 121.474]],
+    TH: [['Bangkok', 13.756, 100.502], ['Phuket', 7.88, 98.392], ['Chiang Mai', 18.788, 98.985]],
+    VN: [['Hanoi', 21.028, 105.854], ['Da Nang', 16.054, 108.202], ['Ho Chi Minh City', 10.823, 106.63]],
+    ID: [['Ubud', -8.507, 115.263], ['Jakarta', -6.209, 106.846]],
+    MY: [['Kuala Lumpur', 3.139, 101.687], ['Langkawi', 6.35, 99.8]],
+    LK: [['Colombo', 6.927, 79.861], ['Kandy', 7.291, 80.634], ['Ella', 6.867, 81.047]],
+    NP: [['Kathmandu', 27.717, 85.324], ['Pokhara', 28.21, 83.986]],
+    AE: [['Dubai', 25.205, 55.271], ['Abu Dhabi', 24.454, 54.377]],
+    EG: [['Cairo', 30.044, 31.236], ['Luxor', 25.687, 32.64]],
+    IN: [['Delhi', 28.614, 77.209], ['Mumbai', 19.076, 72.878], ['Jaipur', 26.912, 75.787], ['Chennai', 13.083, 80.27], ['Kochi', 9.931, 76.267]]
+  };
+  const TOO_SMALL = ['SG', 'MC', 'VA', 'HK', 'MO', 'SM', 'MT', 'MV', 'LU', 'LI', 'AD', 'BH', 'BN', 'BB', 'MU', 'SC', 'BM', 'GI', 'GE']; // one place, one weather (and Georgia is also a US state)
+  let countryNames = null;
+  function countryOf(query) {
+    if (!countryNames) {
+      countryNames = new Map([['usa', 'US'], ['us', 'US'], ['america', 'US'], ['uk', 'GB'], ['england', 'GB'], ['britain', 'GB'], ['uae', 'AE'], ['holland', 'NL'], ['turkey', 'TR'], ['korea', 'KR'], ['bharat', 'IN']]);
+      try {
+        const names = new Intl.DisplayNames(['en'], { type: 'region' }), AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        for (const a of AZ) for (const b of AZ) { const n = names.of(a + b); if (n && n !== a + b && !countryNames.has(n.toLowerCase())) countryNames.set(n.toLowerCase(), new Intl.Locale('und-' + a + b).region); } // old codes, like DD, become today's
+      } catch (e) { /* an old browser knows only the short list above */ }
+    }
+    const code = countryNames.get(String(query || '').trim().toLowerCase());
+    return code && !TOO_SMALL.includes(code) ? code : null;
+  }
+  function countryName(code) { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(code); } catch (e) { return code; } }
+
   async function searchDestinations(query) {
+    const code = countryOf(query);
+    if (code) {
+      const country = countryName(code), typed = query.trim().toLowerCase();
+      const known = (COUNTRY_CITIES[code] || []).map(([name, latitude, longitude]) => ({ id: `${code}-${name}`, name, state: '', country, countryCode: code, type: 'city', isRegion: false, latitude, longitude, displayName: `${name}, ${country}`, shortName: `${name}, ${country}` }));
+      if (known.length) return { status: 'ok', source: null, attribution: `${country} is a whole country. Choose a city, or type another one.`, results: known, country };
+      const near = await findDestinations(query);
+      const inside = near.results.filter(p => String(p.countryCode).toUpperCase() === code && p.name.toLowerCase() !== typed);
+      return Object.assign({}, near, { status: near.status === 'error' ? 'error' : inside.length ? 'ok' : 'country', results: inside, country });
+    }
     let out = await findDestinations(query);
     const other = OTHER_NAMES[(query || '').trim().toLowerCase()];
     if (!out.results.length && other) out = await findDestinations(other);

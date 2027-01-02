@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=85" alt="" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=86" alt="" loading="lazy" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -397,11 +397,8 @@
     syncWardrobeState();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initApp);
-  } else {
-    initApp();
-  }
+  if (document.readyState === 'complete') initApp();
+  else document.addEventListener('DOMContentLoaded', initApp); // after every script is ready
 
   // Expose global methods for testing & navigation
   window.initApp = initApp;
@@ -1829,7 +1826,7 @@
     if (!results.length) {
       dropdown.innerHTML = `
         <div class="autocomplete-message">
-          We couldn't find this place. Check the spelling or pick a nearby city.
+          ${status === 'country' ? `${escapeHtml(response.country)} is a whole country. Type a city in it, so the weather is right.` : "We couldn't find this place. Check the spelling or pick a nearby city."}
         </div>
       `;
       dropdown.style.display = 'block';

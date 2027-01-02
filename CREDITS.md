@@ -16,3 +16,7 @@ Real destination photography displayed on FashionTravelAI uses free-license phot
    - Source: https://commons.wikimedia.org/wiki/File:Lake_St._Moritz_in_winter.jpg
    - Author: Etiaetia1020
    - License: CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/)
+
+## Fonts
+
+Cormorant Garamond and Plus Jakarta Sans are kept in `assets/fonts` under the SIL Open Font License 1.1. The licence texts are in the same folder.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://api.bigdatacloud.net https://qqdecwtpazrzetxefidt.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://photon.komoot.io https://geocoding-api.open-meteo.com https://api.open-meteo.com https://archive-api.open-meteo.com https://api.met.no https://api.bigdatacloud.net https://qqdecwtpazrzetxefidt.supabase.co; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FashionTravelAI: Know the weather, know what to wear.</title>
@@ -12,18 +12,18 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://muppalla-niharika.github.io/FashionTravelAI/assets/images/og-share.jpg">
 
-  <!-- Preconnect to Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- The first picture and the letters start downloading before anything else -->
+  <link rel="preload" as="image" href="assets/stage/sunny.webp?v=86" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=85">
-  <link rel="stylesheet" href="css/base.css?v=85">
-  <link rel="stylesheet" href="css/components.css?v=85">
-  <link rel="stylesheet" href="css/landing.css?v=85">
-  <link rel="stylesheet" href="css/planner.css?v=85">
-  <link rel="stylesheet" href="css/refine.css?v=85">
-  <link rel="stylesheet" href="css/stage.css?v=85">
+  <link rel="stylesheet" href="css/variables.css?v=86">
+  <link rel="stylesheet" href="css/base.css?v=86">
+  <link rel="stylesheet" href="css/components.css?v=86">
+  <link rel="stylesheet" href="css/landing.css?v=86">
+  <link rel="stylesheet" href="css/planner.css?v=86">
+  <link rel="stylesheet" href="css/refine.css?v=86">
+  <link rel="stylesheet" href="css/stage.css?v=86">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -141,7 +141,7 @@
             <!-- One person for each kind of weather. The word and the background change with the clothes. -->
             <div class="wx-stage" id="wx-stage" data-look="sunny" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Outfits for different weather">
               <div class="wx-word" id="wx-word" aria-hidden="true">Sunny</div>
-              <div class="wx-people" id="wx-people"></div>
+              <div class="wx-people" id="wx-people"><div class="stage-track"><div class="stage-fig" data-pos="c"><img class="soft-sunny" src="assets/stage/sunny.webp?v=86" width="240" height="860" alt="Woman in a white linen shirt, cream trousers and a straw hat" fetchpriority="high" draggable="false"></div></div></div>
               <div class="wx-foot">
                 <div class="wx-caption" aria-live="polite">
                   <strong id="wx-title">Sunny</strong>
@@ -225,12 +225,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=85" alt="Woman in a green and gold lehenga" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=85" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=85" alt="Man in a navy hoodie and track pants" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=85" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=85" alt="Man in a cream sherwani" loading="lazy" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=85" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=86" alt="Woman in a green and gold lehenga" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=86" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=86" alt="Man in a navy hoodie and track pants" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=86" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=86" alt="Man in a cream sherwani" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=86" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -1534,19 +1534,19 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/colors.js?v=85"></script>
-  <script src="js/stage.js?v=85"></script>
-  <script src="js/main.js?v=85"></script>
-  <script src="js/animations.js?v=85"></script>
-  <script src="js/storage-service.js?v=85"></script>
-  <script src="js/wardrobe-vision.js?v=85"></script>
-  <script src="js/weather-service.js?v=85"></script>
-  <script src="js/recommendation-engine.js?v=85"></script>
-  <script src="js/prices.js?v=85"></script>
-  <script src="js/avatar-preview.js?v=85"></script>
-  <script src="js/model-viewer.js?v=85"></script>
-  <script src="js/planner.js?v=85"></script>
-  <script src="js/account.js?v=85"></script>
-  <script src="js/group.js?v=85"></script>
+  <script defer src="js/colors.js?v=86"></script>
+  <script defer src="js/stage.js?v=86"></script>
+  <script defer src="js/main.js?v=86"></script>
+  <script defer src="js/animations.js?v=86"></script>
+  <script defer src="js/storage-service.js?v=86"></script>
+  <script defer src="js/wardrobe-vision.js?v=86"></script>
+  <script defer src="js/weather-service.js?v=86"></script>
+  <script defer src="js/recommendation-engine.js?v=86"></script>
+  <script defer src="js/prices.js?v=86"></script>
+  <script defer src="js/avatar-preview.js?v=86"></script>
+  <script defer src="js/model-viewer.js?v=86"></script>
+  <script defer src="js/planner.js?v=86"></script>
+  <script defer src="js/account.js?v=86"></script>
+  <script defer src="js/group.js?v=86"></script>
 </body>
 </html>

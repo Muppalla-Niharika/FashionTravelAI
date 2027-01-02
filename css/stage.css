@@ -51,6 +51,24 @@
   .wx-caption span { font-size: 0.9rem; }
 }
 
+/* A soft shape of each person shows until the real picture arrives */
+.soft-sunny { background: url(data:image/webp;base64,UklGRoYBAABXRUJQVlA4WAoAAAAQAAAACgAAJwAAQUxQSJQAAAART6CobSM2Vgbtje+OiMBcc/Yr4USSZFnpvwFyXyQKzoDD4rA47JPIb3FP/nVenXdecIaI/of0C5LWRiEZXHUBKDVDKPQiVNKXu/RKcNMItJqBWBhAmbzKmmxhvky+mhOwnHw1ZL0vev512YNoNErt7GHy90gtew7/3qOHfPJ2ppJFcxKlDDxaW8ji7yzZ4XPSOkgSVlA4IMwAAACQBQCdASoLACgAPxF6tVQsJ6SjKqgBgCIJZgCdMoSA9Z/eySA1YgrgC9ezCnE+fq4leS8GAAD9K8ChkEOXbZqChXUsCbewVW6NtNIEwPU/LOCbamkh2qQRRbPzeKp+RvZAM/AJQiYXguUnx0p9iDMq9mY4ffPH6Wy8tkOAQ6ybHDuNobrKkL+YpHMm3M/fVPligm+ALfyFD1yp8gGFXcYM/hy5zpbxYr1o2Z2bXLdRYyTTrsIqmnN9j9ibkbgNcPJopUDKmbaHO2sAAAA=) center / 100% 100% no-repeat; }
+.soft-breezy { background: url(data:image/webp;base64,UklGRmYBAABXRUJQVlA4WAoAAAAQAAAACwAAJwAAQUxQSJwAAAART6CmbQMWF8b+GhGBdtzjAopt23KUQ4/vcbFx2DcDvouNKxsXHHH08GX6OvP9g4jof1Adz4CDV8V18Qg8ewlUJuBTX2hULybVx0U1inZVHTbVvKvZo9oVuVO1Li6L00FNvKlBLn6L6qgBezZg644Ba7sHLLHVMKc1YEpzwNhOCd67MUFfHLoxoBmK/FHD4usTTb7ta6obPgKgfwRWUDggpAAAAFAEAJ0BKgwAKAA/EXSxUSwmpKKqrAGAIglAF7oB12m4XkJve5FlviWVDAAA/qZTyrKoz9Dxv5wAxWs222FJjHhwzPqB+TCqA7GxVW5biyGEVcf704jahwOXo46cJ9dedsZgtlffFSkXu+nDFb5Fg5mawbe7Ew14apJHw4DP15aCIwgCU7bLZR2H9I7HUmbA4dI+tI6S9KLWNhdV0qq5af6BmLAA) center / 100% 100% no-repeat; }
+.soft-festive { background: url(data:image/webp;base64,UklGRn4BAABXRUJQVlA4WAoAAAAQAAAADQAAJwAAQUxQSIQAAAART6CgbRs2VBTdvxER8JX+Zjac2LbtJoeqe3NB4npzsbhYHJkCiu8oKrbnjvenMYOI/gfwmwM4MtaT2sBb6gFhMZb6QCJdwZWkM6G9E1tDaoNyVpMXBio4/5jNP8EmL2aFOLdKVJ0WXrk148KNzF7x7Rr8oidpCY+iK2kBg1xaAqvDcwFWUDgg1AAAALAEAJ0BKg4AKAA/EXiuUiwnJCKqrAGAIglsAKwy305ljoX3os+Wb75W36y/bQAA/ttUQURduGDWzjZY1kMgsWh8okMv4tbubRv+nmWOT64Naq0iet0gfkWTxHt534oDipU9nHEvCmuZBhWCgG/t2bK2vmKegzX+1uGEQKdncNViRsRx0P8YD/0JXEypSzxqlr7oO4BcTSCubSOXamafDNnwJjs7zSxTtutC2q/Ayzbb3f0cymitigvuAP1XniKvzOonz1nYrmzWeB82F9f/g2Nr8OAA) center / 100% 100% no-repeat; }
+.soft-chilly { background: url(data:image/webp;base64,UklGRroBAABXRUJQVlA4WAoAAAAQAAAADAAAJwAAQUxQSLIAAAART6CgbSM3diT2vvuPiICxdPxVAqi2ra2NTjiyDK42rmrA1cZFzViG3w2DY/hlufd5v/8hIvo/AfBZALR2zjTyEXArJcCJfBxwADPpOIKNpIKpJFU0pubEOG6N58MoXgSSZWhlfLQ2b2zMIVtTsTN1yIXe+DKeE6MolNwG0lB+K+2k4kP6lsoT6Uv9iIUelMFcj8rhXZcq4FZXKs2RxnCiPVUw00CH0Ph0dwgnA+5q7MQBVlA4IOIAAADwBACdASoNACgAPxFys1CsJqSiqqwBgCIJZACpFCYDgbTchuPVkUvxlEj2PbIapMAA/i/74jRORSG70SjFzf5PJIOxPtEAInx0yioOGi+J9CPI8wICfssG7W+jauRS30qAq3zPdlglHgXyHxWQD4ryTfXkux+svmnw4cbkz+4a/bBMgZdYuWGxr3EBl4POP3mpLjHzZ1iB4wus8X4CKaG7WcJuQUIo1q1XvUxQssn7Z+DL95QzsP6T/fFWUQiJ+8awqtN8CeImfptBlhydA28x5oA7wgtJrgZVSokLSr0AAAAA) center / 100% 100% no-repeat; }
+.soft-temple { background: url(data:image/webp;base64,UklGRpQBAABXRUJQVlA4WAoAAAAQAAAACwAAJwAAQUxQSJ8AAAART6CgbRs2VBTdvxER8A/j9AWc2LbtNJeOTE8kkXHf4hgCFod9DouDuCfp3PE+FmOI6P8EAOsbgGN1IqMAwP4zqympT7idZNiT5Gcy+WKq1chm2gPdT9HKZvLFpLOJJxMc+ONBaQJsujHEqjNDLO3IAFPb0ccoHQOMUjPAICVD9G3BEJ0WjNCoY4RaM0ZwemGITLEHaARbhCnBP8fXgxMAVlA4IM4AAADwBACdASoMACgAPw1wrlAsJqQitVgIAYAhiWQAnTLR1DBEjBEl22AedAeEwtuogtAA/r3H1+KYI30IGmSDshSVmQsgm4OxfDBpskvhVRG/XInsNLk/l/T3G8G74Fx+/ViyGWiQeGsEEnLMBe4FVHeO6slUDm1XzDhMzyPGBBfpW0FMAmINeVGYSX6hdYBQlQAnepH4w+R3JKZL5a6mZuU2eA6iTZ3qFa1XRRtckBHTw3e49HvEdlP+u+2YdXI7MkDM6/E9oL3HRdp2wAAAAA==) center / 100% 100% no-repeat; }
+.soft-evening { background: url(data:image/webp;base64,UklGRsgBAABXRUJQVlA4WAoAAAAQAAAADgAAJwAAQUxQSLIAAAART6CgbRs2VBRnfxER+Fru5TSg2No2p3mYkVNHW9cV9OCQxUUWh/1dKnGcqv4yc571/n/2ENH/CYAikG1dZHrXE5tME58yZdhl/vxKftUF0KibiXegVj8nLrl4BVqNAejVEzCoy1ycAY1eyYWJe1JrTCp1DjzUJVCqG+CmvgOFegLOagAK1RnckhU8kneokgBN4oI2s6VPwoxB4zfs/OnfgPN9Vi+B8sIwA9o3PgD+F2QBVlA4IPAAAADwBACdASoPACgAPv1oqlArJiQitUgBYB+JbACdIMkwVnYCuOyW3qZ5M8Vs/qQ+l/gA/nwi4ByAmwor71Afm09M+uRPj7JxdLQ2sAQV9uNvxDUMnAFiR/X9AMSbbQFwZlDvOg6Jy6jCTJGquMjcbUAf4uIkQwgeedDRtn1GPyThs3f6bwsZzu291GoitkBTmS/MMU07XN9Xpqa1cVIBzEjwjfdXDLloGeo5vFXsn/oqbHtYriOxDjFijI/BDftqjbUMqdpJdjgAf7eIioJUALBfhPF+WfVx/cHqAWIwv/N73Cb5RB6/Q/vb8fid+gAAAAA=) center / 100% 100% no-repeat; }
+.wx-people img.is-here { background: none; }
+@media (min-width: 760px) and (max-width: 1024px) {
+  /* Small laptops, tablets, and phones in desktop mode: words on the left, the person on the right */
+  .hero-split-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 1.6rem !important; align-items: center; }
+  .wx-stage { --gap: 150px; grid-column: 2; height: 560px; }
+  .wx-people { top: 6%; bottom: 19%; }
+  .wx-caption { max-width: 200px; }
+  .wx-word { top: 15%; font-size: clamp(5rem, 12vw, 7.6rem); }
+  .hero-title { font-size: clamp(2.2rem, 4.7vw, 2.9rem); }
+}
+
 /* ---------- Results ---------- */
 @media (min-width: 1100px) {
   #step-view-results .plan-section#plan-section-outfits { width: min(1240px, calc(100vw - 6rem)); position: relative; left: 50%; transform: translateX(-50%); }
