@@ -11,7 +11,7 @@
 
   const W = 810, H = 1080, K = 1.5;                 // working picture
   const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
-  const ASSET_VER = '80';
+  const ASSET_VER = '87';
   const CX = 269.5 * K;
 
   const SKIN_SHADES = [
@@ -506,8 +506,8 @@
 
   /* ---------- Jewellery, watches and gloves: drawn on, so they stay sharp when you look closer ---------- */
   const LOBES = { woman: [[363.5, 191], [443.5, 191]], man: [[362, 181], [443, 181]] };
-  const METAL = { gold: [[255, 236, 168], [212, 164, 62], [132, 90, 22]], silver: [[250, 251, 253], [186, 190, 197], [104, 109, 118]] };
-  const metalOf = (c) => METAL[['grey', 'gray', 'silver', 'white'].includes(c) ? 'silver' : 'gold'];
+  const METAL = { gold: [[255, 236, 168], [212, 164, 62], [132, 90, 22]], silver: [[250, 251, 253], [186, 190, 197], [104, 109, 118]], platinum: [[255, 255, 255], [212, 215, 220], [132, 137, 146]] };
+  const metalOf = (c) => METAL[['grey', 'gray', 'silver', 'white'].includes(c) ? 'silver' : (c === 'platinum' ? c : 'gold')];
   const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
   function bead(g, x, y, r, m) {
     const q = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
@@ -520,6 +520,12 @@
       bead(g, x, y, kind === 'jhumka' ? 3.6 : 2.9, m);
       if (kind === 'stud') return;
       const top = y + 5;
+      if (kind === 'hoop') { // a slim ring, seen a little from the side
+        const q = g.createLinearGradient(x - 5, y, x + 5, y + 13); q.addColorStop(0, css(m[0])); q.addColorStop(0.5, css(m[1])); q.addColorStop(1, css(m[2]));
+        g.strokeStyle = 'rgba(30,16,8,0.25)'; g.lineWidth = 2.3; g.beginPath(); g.ellipse(x, y + 7.6, 4.9, 6.6, 0, 0, 7); g.stroke();
+        g.strokeStyle = q; g.lineWidth = 1.7; g.beginPath(); g.ellipse(x, y + 7, 4.9, 6.6, 0, 0, 7); g.stroke();
+        return;
+      }
       if (kind === 'drop') { bead(g, x, y + 6.5, 1.6, m); bead(g, x, y + 11, 3, m); return; }
       const q = g.createLinearGradient(x - 6.5, 0, x + 6.5, 0);
       q.addColorStop(0, css(m[2])); q.addColorStop(0.35, css(m[0])); q.addColorStop(0.65, css(m[1])); q.addColorStop(1, css(m[2]));
@@ -561,8 +567,8 @@
     g.strokeStyle = '#2A2521'; g.lineCap = 'round'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, cy - r * 0.5); g.lineTo(x, cy); g.lineTo(x + r * 0.36, cy + r * 0.22); g.stroke();
     g.fillStyle = '#6B635A'; for (let k = 0; k < 12; k++) g.fillRect(x + Math.cos(k * Math.PI / 6) * r * 0.64 - 0.3, cy + Math.sin(k * Math.PI / 6) * r * 0.64 - 0.3, 0.6, 0.6);
   }
-  function drawBangles(g, w, at, m) {
-    for (let k = 0; k < 5; k++) {
+  function drawBangles(g, w, at, m, slim) { // five with red between for Indian clothes, one slim bracelet for the others
+    for (let k = 0; k < (slim ? 1 : 5); k++) {
       const c = k === 1 || k === 3 ? [[236, 120, 128], [160, 30, 52], [90, 12, 28]] : m, [a, b] = acrossArm(g, w, at, w.y + 4 - k * 4.2, 1.6);
       const q = g.createLinearGradient(a[0], 0, b[0], 0); q.addColorStop(0, css(c[2])); q.addColorStop(0.3, css(c[0])); q.addColorStop(0.55, css(c[1])); q.addColorStop(1, css(c[2]));
       g.lineCap = 'round'; g.strokeStyle = 'rgba(40,20,8,0.3)'; g.lineWidth = 3.4; g.stroke(); g.strokeStyle = q; g.lineWidth = 2.5; g.stroke();
@@ -866,14 +872,26 @@
       return [Math.abs(off) > half ? Math.sign(off) * (half * sb + (Math.abs(off) - half) * sa) : off * sb, y - 1022];
     };
     const covered = ['hijab', 'beanie'].includes(wear), collar = ['blazer', 'coat', 'coat_men', 'waterproof_jacket', 'denim_jacket'].includes(outer) || ['shirt', 'shirt_loose', 'hoodie'].includes(top);
-    const festive = leh || full === 'saree' || full === 'kurta_set';
-    const ears = adorn.earrings || (wantsExtra('earrings') ? { kind: festive ? 'jhumka' : 'drop', color: 'gold' } : null);
-    const neck = adorn.necklace || (wantsExtra('necklace') ? { kind: festive ? 'festive' : 'fine', color: 'gold' } : null);
-    if (ears && !covered && !(view.back && lHair && lHair.y1 > 232 && !/ponytail|braid/.test(style))) drawEarrings(g, LOBES[role], role === 'man' ? 'stud' : ears.kind, metalOf(ears.color), at);
+    const festive = leh || full === 'saree' || full === 'kurta_set', metal = festive || full === 'sherwani' || ['kurti', 'kurta'].includes(top) ? 'gold' : 'silver'; // gold with Indian clothes, silver with the rest
+    const ears = adorn.earrings || (wantsExtra('earrings') ? { kind: festive ? 'jhumka' : 'drop' } : null);
+    const neck = adorn.necklace || (wantsExtra('necklace') ? { kind: festive ? 'festive' : 'fine' } : null);
+    if (ears && !covered && !(view.back && lHair && lHair.y1 > 232 && !/ponytail|braid/.test(style))) drawEarrings(g, LOBES[role], role === 'man' ? 'stud' : ears.kind, metalOf(ears.color || metal), at);
     if (neck && !view.back && wear !== 'hijab' && !lScarf && !['sherwani'].includes(full)) {
       const y0 = role === 'woman' ? 226 : 214;
-      if (collar) drawNecklace(g, mid, y0 + 16, 17, 20, 'fine', metalOf(neck.color), at);
-      else drawNecklace(g, mid, y0, role === 'woman' ? 31 : 36, neck.kind === 'fine' ? 40 : 26, neck.kind, metalOf(neck.color), at);
+      g.save();
+      if (hair) { // the chain goes under the hair, so draw only between the two sides of it
+        const isHair = (x, y) => hair.data[(y * W + x) * 4 + 3] > 120, l = [], r = [];
+        for (let y = 190; y < 330; y += 2) {
+          let a = Math.round(mid), b = a;
+          while (a > mid - 90 && !isHair(a, y)) a--;
+          while (b < mid + 90 && !isHair(b, y)) b++;
+          l.push(at(a, y)); r.unshift(at(b, y));
+        }
+        g.beginPath(); l.concat(r).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.clip();
+      }
+      if (collar) drawNecklace(g, mid, y0 + 16, 17, 20, 'fine', metalOf(neck.color || metal), at);
+      else drawNecklace(g, mid, y0, role === 'woman' ? 27.5 : 35, neck.kind === 'fine' ? 40 : 26, neck.kind, metalOf(neck.color || metal), at);
+      g.restore();
     }
     if (gloves) ['left', 'right'].forEach(s => {
       const w = wrist[s];
@@ -882,8 +900,8 @@
     });
     else {
       const strap = adorn.watch || (wantsExtra('watch') ? 'brown' : '');
-      if (strap && wrist.left) drawWatch(g, wrist.left, at, rgbFor(strap) || [90, 60, 40], metalOf(role === 'man' ? 'silver' : 'gold'));
-      if ((adorn.bangles || wantsExtra('bangles')) && role === 'woman' && wrist.right) drawBangles(g, wrist.right, at, metalOf('gold'));
+      if (strap && wrist.left) drawWatch(g, wrist.left, at, rgbFor(strap) || [90, 60, 40], metalOf(adorn.watchMetal || metal));
+      if ((adorn.bangles || wantsExtra('bangles')) && role === 'woman' && wrist.right) drawBangles(g, wrist.right, at, metalOf((adorn.bangles && adorn.bangles.color) || metal), !festive);
     }
     return out.toDataURL('image/webp', 0.92);
   }
@@ -986,10 +1004,10 @@
       const an = `${it.name || ''} ${it.subCategory || ''}`.toLowerCase(), c = it.isUserOwned ? it.rgb || it.color : it.color;
       const adorn = spec.adorn = spec.adorn || {};
       if (/necklace|chain|pendant|mangalsutra/.test(an)) { adorn.necklace = { kind: /festive|set|choker|heavy/.test(an) ? 'festive' : 'fine', color: it.color }; return; }
-      if (/bangle|bracelet|kada/.test(an)) { adorn.bangles = true; return; }
+      if (/bangle|bracelet|kada/.test(an)) { adorn.bangles = { color: it.color }; return; }
       if (/watch/.test(an)) { adorn.watch = it.color || 'brown'; return; }
       if (/glove/.test(an)) { adorn.gloves = it.color || 'black'; return; }
-      if (/earring|jhumk|jewel|stud|hoop/.test(an)) { adorn.earrings = { kind: /jhumk|statement|festive/.test(an) ? 'jhumka' : (/small|stud/.test(an) ? 'stud' : 'drop'), color: it.color }; return; }
+      if (/earring|jhumk|jewel|stud|hoop/.test(an)) { adorn.earrings = { kind: /jhumk|statement|festive/.test(an) ? 'jhumka' : (/small|stud/.test(an) ? 'stud' : (/hoop/.test(an) ? 'hoop' : 'drop')), color: it.color }; return; }
       if (/bag|tote|clutch/.test(an)) { spec.bagSlot = 'handbag'; spec.bagColor = c; }
       else if (/dupatta|stole/.test(an)) spec.drapeColor = c;
       else if (/beanie|knitted cap/.test(an)) { spec.extras.push('beanie'); spec.hatColor = c; }
@@ -998,6 +1016,14 @@
       else if (/scarf|muffler/.test(an)) { spec.extras.push('scarf'); spec.scarfColor = c; }
       else if (/sunglass/.test(an)) spec.extras.push('sunglasses');
     });
+    const tip = day.jewellery; // the pieces named in the text are worn too, so you can see them
+    if (tip && tip.metal) {
+      const adorn = spec.adorn = spec.adorn || {};
+      if (tip.earrings && !adorn.earrings) adorn.earrings = { kind: tip.earrings, color: tip.metal };
+      if (tip.necklace && !adorn.necklace) adorn.necklace = { kind: tip.necklace, color: tip.metal };
+      if (tip.watch && !adorn.watch && !adorn.gloves) adorn.watch = tip.watch;
+      if (tip.watch) adorn.watchMetal = tip.metal;
+    }
     return spec;
   }
 
@@ -1005,6 +1031,8 @@
   const PIECE_KIND = { layer: 'outer', full: 'full', top: 'top', bottom: 'bottom', outerwear: 'outer', footwear: 'shoes' };
   const SMALL = {
     jewellery: '<path d="M34 30c0-8 12-8 12 0M40 30v10" stroke-width="3"/><circle cx="40" cy="54" r="13"/><path d="M29 66l4 10M40 68v12M51 66l-4 10" stroke-width="3"/><path d="M82 30c0-8 12-8 12 0M88 30v10" stroke-width="3"/><circle cx="88" cy="54" r="13"/><path d="M77 66l4 10M88 68v12M99 66l-4 10" stroke-width="3"/>',
+    drops: '<path d="M34 26c0-8 12-8 12 0M40 26v24" stroke-width="3"/><circle cx="40" cy="62" r="10" fill="C"/><path d="M82 26c0-8 12-8 12 0M88 26v24" stroke-width="3"/><circle cx="88" cy="62" r="10" fill="C"/>',
+    bracelet: '<ellipse cx="64" cy="64" rx="44" ry="24" stroke-width="6"/>',
     necklace: '<path d="M22 20c4 46 24 66 42 66s38-20 42-66" stroke-width="4"/><circle cx="64" cy="98" r="11" fill="C"/>',
     bangles: '<ellipse cx="64" cy="44" rx="42" ry="18"/><ellipse cx="64" cy="62" rx="42" ry="18"/><ellipse cx="64" cy="80" rx="42" ry="18"/>',
     watch: '<rect x="50" y="8" width="28" height="112" rx="8" fill="C" stroke="none"/><circle cx="64" cy="64" r="27" fill="#FBF8F2"/><path d="M64 48v16l11 7" stroke-width="3"/>',
@@ -1019,9 +1047,11 @@
   }
   async function drawPiece(item, role, state) {
     const M = META[role], sub = item.subCategory || '', all = `${item.name || ''} ${sub}`.toLowerCase();
-    const small = /necklace|chain|pendant/.test(all) ? 'necklace' : /bangle|bracelet/.test(all) ? 'bangles' : /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
+    const small = /necklace|chain|pendant/.test(all) ? 'necklace' : /bracelet/.test(all) ? 'bracelet' : /bangle/.test(all) ? 'bangles' : /drop earring|stud|hoop/.test(all) ? 'drops' : /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
     if (small) {
-      const c = rgbFor(item.color) || [150, 120, 80], css = `rgb(${c.join(',')})`;
+      let c = rgbFor(item.color) || [150, 120, 80];
+      if (Math.min(...c) > 165) c = c.map(v => v * 0.68 | 0); // pale metals need a darker line to show on the light card
+      const css = `rgb(${c.join(',')})`;
       return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" stroke="${css}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${SMALL[small].replace(/"C"/g, `"${css}"`)}</svg>`)}`;
     }
     let kind = PIECE_KIND[item.category];

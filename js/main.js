@@ -40,7 +40,7 @@ function initHeroSlideshow() {
       if (f.firstChild) return;
       if (i === 0 && first) { f.appendChild(first); mark(first); return; }
       const l = LOOKS[i];
-      f.innerHTML = `<img class="soft-${l.key}" ${others ? 'src' : 'data-src'}="assets/stage/${l.key}.webp?v=86" width="${SIZE[l.key][0]}" height="${SIZE[l.key][1]}" alt="${l.alt}" decoding="async" draggable="false">`;
+      f.innerHTML = `<img class="soft-${l.key}" ${others ? 'src' : 'data-src'}="assets/stage/${l.key}.webp?v=87" width="${SIZE[l.key][0]}" height="${SIZE[l.key][1]}" alt="${l.alt}" decoding="async" draggable="false">`;
       mark(f.firstChild);
     },
     onChange: (i) => {

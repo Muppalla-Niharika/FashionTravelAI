@@ -18,7 +18,7 @@ mustard:C99A2C,mustard yellow:D3A12B,haldi yellow:E8B021,turmeric:DDA01F,lemon y
 lilac:C6AEDB,violet:6A3FA0,dark purple:43256B,light purple:B89AD8,pastel purple:CDBDE6,plum:6B2F5B,aubergine:3D2142,brinjal:41204A,eggplant:3D2142,grape:5B3278,orchid:BF7ABF,wisteria:B6A2D8,royal purple:5A2D91,
 off white:F3EFE4,ivory:F4EFE0,cream:F2E8D0,pearl white:EFEBE3,eggshell:EDE6D6,ecru:DCCFB4,milk white:F8F6F0,snow white:FBFBFB,champagne:E8D5B0,vanilla:F1E4BE,
 light brown:A98058,dark brown:47301F,chocolate brown:4B2E20,chocolate:4B2E20,coffee brown:553A28,coffee:553A28,tan:C19A6B,camel:BC925C,khaki:B7A77A,taupe:8F8175,mocha:7D5C48,chestnut:7B4530,caramel:B87A43,sand:D5BF98,nude:DDBFA6,skin:DDB493,skin colour:DDB493,fawn:C5A178,biscuit:DAC19A,walnut:5F4634,cinnamon:A6643D,bronze:97703E,mahogany:5C2A21,espresso:35231A,
-light grey:C2C5C9,dark grey:4E5257,charcoal:3A3E44,charcoal grey:3A3E44,ash grey:A7ABA8,ash:A7ABA8,silver:BFC2C7,slate grey:5E6B78,slate:5E6B78,steel grey:6C757D,smoke grey:8C9196,stone:B3AB9B,gunmetal:383F45,graphite:3E4248,mouse grey:8A8680,jet black:0E0F11,off black:232428,ink black:131418`;
+light grey:C2C5C9,dark grey:4E5257,charcoal:3A3E44,charcoal grey:3A3E44,ash grey:A7ABA8,ash:A7ABA8,silver:BFC2C7,platinum:D5D7DA,slate grey:5E6B78,slate:5E6B78,steel grey:6C757D,smoke grey:8C9196,stone:B3AB9B,gunmetal:383F45,graphite:3E4248,mouse grey:8A8680,jet black:0E0F11,off black:232428,ink black:131418`;
   const DICT = {};
   RAW.replace(/\s*\n\s*/g, '').split(',').forEach(p => { const [n, h] = p.split(':'); DICT[n.trim()] = h.trim(); });
   const BASIC = Object.keys(DICT).slice(0, 18);

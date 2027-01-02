@@ -185,6 +185,58 @@
     { id: 'w_x_scarf', name: 'Thick wool scarf', subCategory: 'scarf', use: 'cold', defaultColors: ['grey', 'maroon', 'navy'] },
     { id: 'w_x_gloves', name: 'Warm gloves', subCategory: 'gloves', use: 'freezing', defaultColors: ['black'] }
   ];
+  /* Gold belongs with sarees, lehengas and kurtas. Everything else gets silver, or platinum when it is dressy.
+     Someone who loves or avoids one of these colours in step 3 always gets their way. */
+  const WESTERN_JEWELLERY = {
+    w_x_jhumka: ['drop earrings'], w_x_studs: ['drop earrings'], w_x_set: ['Fine', 'necklace'], w_x_chain: ['Fine', 'necklace'], w_x_bangles: ['Slim', 'bracelet']
+  };
+  const INDIAN_WEAR = /saree|lehenga|sherwani|kurta|kurti|salwar|anarkali/;
+  const isIndianLook = (look) => [look.fullOutfit, look.top, look.bottom].some(i => i && INDIAN_WEAR.test(`${i.subCategory || ''} ${i.name || ''}`.toLowerCase()));
+  function metalFor(look, state) {
+    const loves = (state.colorsLove || []).map(c => c.toLowerCase()), no = (c) => colorIn(c, state.colorsAvoid);
+    const dressy = ['dressy', 'party', 'festive', 'photo'].includes(planOf(look.activityKey).group), pale = dressy ? 'platinum' : 'silver';
+    if (isIndianLook(look)) return no('gold') ? 'silver' : 'gold';
+    return loves.includes('gold') && !no('gold') ? 'gold' : pale;
+  }
+  const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  // Our own jewellery ideas change their metal with the clothes. Real pieces from the wardrobe are never renamed.
+  function matchJewellery(look, state) {
+    const metal = metalFor(look, state), indian = isIndianLook(look);
+    look.accessories = (look.accessories || []).map(a => {
+      if (a.isUserOwned) return a;
+      if (a.id === 'w_x_small' && metal !== 'gold' && a.color === 'gold') return Object.assign({}, a, { color: colorIn('black', state.colorsAvoid) ? 'beige' : 'black' });
+      if (!WESTERN_JEWELLERY[a.id]) return a;
+      const first = WOMEN_EXTRAS.find(x => x.id === a.id), w = WESTERN_JEWELLERY[a.id];
+      return Object.assign({}, a, { color: metal, name: indian ? upper(`${metal} ${first.name.toLowerCase()}`) : (w.length > 1 ? `${w[0]} ${metal} ${w[1]}` : upper(`${metal} ${w[0]}`)) });
+    });
+    look.accessory = look.accessories[0] || null;
+    look.jewellery = jewelleryTip(look, state, metal, indian);
+    return look;
+  }
+  // One friendly line about jewellery for the text beside the outfit, and the same pieces on the model
+  function jewelleryTip(look, state, metal, indian) {
+    const men = state.who === 'men' || (state.who === 'neutral' && state.modelChoice === 'men'), group = planOf(look.activityKey).group, worn = String(state.extras || '');
+    if (['active', 'beach'].includes(group) || ['swimming', 'snow', 'hiking', 'sports'].includes(look.activityKey) || (!look.fullOutfit && !look.top)) return null;
+    const full = look.fullOutfit ? look.fullOutfit.subCategory : '', what = /^(saree|lehenga|dress|jumpsuit|sherwani)$/.test(full) ? full : (isTunic(look.fullOutfit) || isTunic(look.top) ? (look.fullOutfit || look.top).subCategory : 'look');
+    const has = (re) => look.accessories.find(a => re.test(`${a.name} ${a.subCategory}`.toLowerCase()));
+    if (men) {
+      const m = indian ? 'gold' : 'silver', own = has(/watch/);
+      if (look.profile && look.profile.band === 'snow_or_cold') return null; // gloves and sleeves cover it
+      if (own && own.isUserOwned) return { text: `Your ${own.name.toLowerCase()} will look good with this ${what}.` };
+      return { watch: own ? own.color : 'brown', metal: m, text: `A watch with a ${m} case will look good with this ${what}.` };
+    }
+    const mine = look.accessories.find(a => a.isUserOwned && /earring|jhumk|necklace|chain|pendant|bangle|bracelet|jewel/.test(`${a.name} ${a.subCategory}`.toLowerCase()));
+    if (mine) return { text: `Your ${mine.name.toLowerCase()} will look good with this ${what}.` };
+    const hidden = /hijab|beanie/.test(worn) || has(/beanie|knitted cap/), scarf = has(/scarf/) || /hijab|scarf/.test(worn);
+    const closed = look.outerwear || /sweater|hoodie/.test((look.top || {}).subCategory || '') || (look.layer && look.layer.kind === 'blazer');
+    if (hidden) return null;
+    const dressy = ['dressy', 'party', 'festive', 'photo'].includes(group);
+    const kind = indian ? (['dressy', 'party', 'festive'].includes(group) || COMPLETE_SETS.has(full) ? 'jhumka' : 'stud') : (dressy ? 'drop' : (group === 'work' || group === 'temple' ? 'stud' : 'hoop'));
+    const ears = { jhumka: `${metal} jhumka earrings`, stud: `small ${metal} studs`, drop: `${metal} drop earrings`, hoop: `small ${metal} hoop earrings` }[kind];
+    const neck = has(/necklace/) || (dressy && !closed && !scarf) ? (kind === 'jhumka' ? `a ${metal} festive necklace` : `a fine ${metal} necklace`) : '';
+    return { earrings: kind, necklace: neck ? (kind === 'jhumka' ? 'festive' : 'fine') : '', metal, text: `${upper(ears)}${neck ? ` and ${neck}` : ''} will look good with this ${what}.` };
+  }
+
   const MEN_EXTRAS = [
     { id: 'm_x_cap', name: 'Cotton cap', subCategory: 'cap', use: 'sun', defaultColors: ['navy', 'beige', 'black'] },
     { id: 'm_x_glasses', name: 'Sunglasses', subCategory: 'sunglasses', use: 'sun', defaultColors: ['black'] },
@@ -779,7 +831,7 @@
     return true;
   }
 
-  const LOOK_FIELDS = ['activityKey', 'activityLabel', 'isFullOutfit', 'fullOutfit', 'top', 'bottom', 'outerwear', 'layer', 'footwear', 'accessory', 'accessories',
+  const LOOK_FIELDS = ['activityKey', 'activityLabel', 'isFullOutfit', 'fullOutfit', 'top', 'bottom', 'outerwear', 'layer', 'footwear', 'accessory', 'accessories', 'jewellery',
     'missingTop', 'missingBottom', 'missingWeatherWarning', 'avoidedColorNote', 'reason', 'proportionTip'];
   const wearIds = (l) => [l.fullOutfit, l.top, l.bottom].filter(Boolean).map(i => i.id).join('|');
 
@@ -845,6 +897,7 @@
         };
         const same = wearIds(look) && looks.find(l => !l.sameAs && wearIds(l) === wearIds(look));
         look.sameAs = same ? same.activityLabel : '';
+        matchJewellery(look, state);
         look.reason = buildTrueDayReason(look, profile, templeModesty, state, looks);
         looks.push(look);
         if (['active', 'beach'].includes(plan.group)) [look.fullOutfit, look.top, look.bottom].forEach(it => { if (it) usedWearables.add(it.id); });
@@ -1167,6 +1220,7 @@
       const same = day.looks.find(l => l !== look && l.lookIndex < look.lookIndex && !l.sameAs && wearIds(l) === wearIds(look));
       look.sameAs = same ? same.activityLabel : '';
       look.proportionTip = look.top && look.bottom ? getGentleProportionTip(state) : '';
+      matchJewellery(look, state);
       look.reason = buildTrueDayReason(look, look.profile, templeModesty, state, day.looks.slice(0, lookIndex));
       plan.packingList = buildPackingList(plan.days, state, ownedItems, plan.autoWash);
       plan.leaveAtHome = buildLeaveAtHomeList(ownedItems, plan.days);
@@ -1261,6 +1315,8 @@
     if (before && dayOutfit.sameAs !== before.activityLabel && dayOutfit.bottom) {
       parts.push(`Same top as ${before.activityLabel.toLowerCase()}, new look with the ${dayOutfit.bottom.name.toLowerCase()}.`);
     }
+
+    if (dayOutfit.jewellery) parts.push(dayOutfit.jewellery.text);
 
     return parts.join(' ');
   }
