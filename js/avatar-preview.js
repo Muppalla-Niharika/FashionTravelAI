@@ -11,7 +11,7 @@
 
   const W = 810, H = 1080, K = 1.5;                 // working picture
   const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
-  const ASSET_VER = '88';
+  const ASSET_VER = '89';
   const CX = 269.5 * K;
 
   const SKIN_SHADES = [

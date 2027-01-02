@@ -7,7 +7,7 @@
    ========================================================================== */
 (function () {
   const URL_ = 'https://qqdecwtpazrzetxefidt.supabase.co', KEY = 'sb_publishable_kaDfrg96hyANytjCtPnwjg_cZoPbduv';
-  const SESSION = 'ftai_account_v1', GONE = 'ftai_trips_gone_v1';
+  const SESSION = 'ftai_account_v1', GONE = 'ftai_trips_gone_v1', KNOWN = 'ftai_known_v1'; // KNOWN: someone has signed in here before
   const $ = (id) => document.getElementById(id);
   const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) || or; } catch (e) { return or; } };
   const write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private window */ } };
@@ -86,13 +86,22 @@
     box.innerHTML = trips.length ? part('Coming up', trips.filter(t => t.to >= today)) + part('Past trips', trips.filter(t => t.to < today))
       : '<p class="history-empty">No trips yet. A trip is saved here when its outfits are ready.</p>';
     $('history-clear').hidden = !trips.length;
-    $('history-sign').hidden = Boolean(me);
-    $('history-note').textContent = me ? 'Saved in your account. Sign in on any phone or laptop to see it.' : 'Saved only in this browser, on this device.';
+    $('history-note').textContent = 'Saved in your account. Sign in on any phone or laptop to see it.';
     paintAccount();
+  }
+  // Signed out: only the sign in page shows, with this same form in it. Signed in: the website opens
+  function lock(on) {
+    const root = document.documentElement, card = $('account-form').closest('.account-dialog'), home = $(on ? 'gate-form' : 'account-modal');
+    if (card.parentNode !== home) { home.appendChild(card); if (on) $('account-modal').style.display = 'none'; }
+    if (root.classList.contains('locked') === on) return;
+    root.classList.toggle('locked', on);
+    if (on) { const P = window.PlannerEngine, over = $('planner-overlay'); ['history-modal', 'group-modal'].forEach(id => { $(id).style.display = 'none'; }); if (P && over && over.classList.contains('active')) P.close(); }
+    else { write(KNOWN, 1); window.dispatchEvent(new Event('resize')); } // pictures measure themselves again
+    window.scrollTo(0, 0);
   }
   function paintAccount() {
     document.querySelectorAll('.nav-sign, .drawer-link.open-account').forEach(b => { b.textContent = me ? me.name : 'Sign in'; b.setAttribute('aria-label', me ? `Your account: ${me.name}` : 'Sign in'); });
-    $('plan-save-btn').hidden = Boolean(me); // once signed in, trips save themselves
+    lock(!me);
     $('account-out').hidden = Boolean(me);
     $('account-in').hidden = !me;
     $('account-name-row').hidden = !making;
@@ -114,9 +123,10 @@
     if ($('history-modal').style.display !== 'none') close();
     after = next || null; making = Boolean(fresh); note(''); paintAccount();
     if (why && !me) $('account-why').textContent = why;
-    show('account-modal', me ? 'account-close' : (making ? 'account-name' : 'account-mail'));
+    if (!me) return; // the form is on the page already
+    show('account-modal', 'account-close');
   }
-  function closeAccount() { after = null; $('account-pass').value = ''; reveal(false); note(''); hide('account-modal'); }
+  function closeAccount() { after = null; $('account-pass').value = ''; reveal(false); note(''); if (me) hide('account-modal'); }
   const note = (text) => { $('account-msg').textContent = text || ''; };
   function reveal(on) { $('account-pass').type = on ? 'text' : 'password'; $('account-show').textContent = on ? 'Hide' : 'Show'; $('account-show').setAttribute('aria-pressed', String(on)); }
   async function submit() {
@@ -130,6 +140,7 @@
       if (!d.access_token) { note('Please open the link in the email we sent you, then sign in.'); return; }
       const next = after;
       remember(d); closeAccount(); making = false; paint(); tell();
+      $('account-modal').style.display = 'none';
       if (next) next();
       await sync().catch(() => {});
     } catch (e) { note(say(e)); } finally { go.disabled = false; }
@@ -166,8 +177,10 @@
     $('account-switch').addEventListener('click', () => mode(!making));
     $('account-signout').addEventListener('click', signOut);
     $('account-delete').addEventListener('click', removeAccount);
+    making = !read(KNOWN, 0); // new people see the new account form first
     paint();
     if (me) sync().catch(() => {});
+    window.addEventListener('storage', (e) => { if (e.key === SESSION && Boolean(e.newValue) !== Boolean(me)) location.reload(); }); // signed in or out in another tab
   });
   window.Account = { forget: () => { forget(); paint(); }, user: () => me && { id: me.id, name: me.name }, token, open: openAccount };
 })();

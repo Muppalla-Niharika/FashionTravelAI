@@ -48,9 +48,8 @@
   // The groups on the first page
   function paintHome() {
     const u = user();
-    $('crew-sign').hidden = Boolean(u);
     $('crew-words').textContent = u ? `Hi ${u.name}. Make a group, send your friends its code, and chat about where to go and what to do. When the trip is over, delete the group.`
-      : 'Make a group, send your friends its code, and chat about where to go and what to do. Everyone signs in first, so your trips and groups are saved.';
+      : 'Make a group, send your friends its code, and chat about where to go and what to do. ';
     $('crew-mine').hidden = !u || !list.length;
     $('crew-count').textContent = `${list.length} of ${most}`;
     $('crew-list').innerHTML = list.map(g => `<li><button type="button" data-group="${esc(g.id)}"><strong>${esc(g.name)}</strong><span>${g.people} of ${g.size} people${g.unread ? `, <b>${g.unread > 99 ? '99+' : g.unread} new</b>` : ''}</span></button></li>`).join('');
@@ -193,6 +192,10 @@
     $('group-start').addEventListener('submit', (e) => { e.preventDefault(); make(); });
     $('crew-join').addEventListener('submit', (e) => { e.preventDefault(); join(); });
     $('crew-new').addEventListener('click', startNew);
+    $('plan-chat-btn').addEventListener('click', () => { // from the outfits page: straight into the only group, or to the list
+      if (list.length === 1) { openGroup(list[0].id); return; }
+      window.PlannerEngine.close(); setTimeout(() => $('trip-groups').scrollIntoView(), 60);
+    });
     $('crew-list').addEventListener('click', (e) => { const g = e.target.closest('[data-group]'); if (g) { note(''); openGroup(g.dataset.group); } });
     $('group-say').addEventListener('submit', (e) => { e.preventDefault(); send(); });
     $('group-trip').addEventListener('click', shareTrip);

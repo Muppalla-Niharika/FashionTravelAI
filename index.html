@@ -13,23 +13,46 @@
   <meta property="og:image" content="https://muppalla-niharika.github.io/FashionTravelAI/assets/images/og-share.jpg">
 
   <!-- The first picture and the letters start downloading before anything else -->
-  <link rel="preload" as="image" href="assets/stage/sunny.webp?v=88" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/stage/sunny.webp?v=89" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" crossorigin>
 
+  <script src="js/gate.js?v=89"></script>
+
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=88">
-  <link rel="stylesheet" href="css/base.css?v=88">
-  <link rel="stylesheet" href="css/components.css?v=88">
-  <link rel="stylesheet" href="css/landing.css?v=88">
-  <link rel="stylesheet" href="css/planner.css?v=88">
-  <link rel="stylesheet" href="css/refine.css?v=88">
-  <link rel="stylesheet" href="css/stage.css?v=88">
+  <link rel="stylesheet" href="css/variables.css?v=89">
+  <link rel="stylesheet" href="css/base.css?v=89">
+  <link rel="stylesheet" href="css/components.css?v=89">
+  <link rel="stylesheet" href="css/landing.css?v=89">
+  <link rel="stylesheet" href="css/planner.css?v=89">
+  <link rel="stylesheet" href="css/refine.css?v=89">
+  <link rel="stylesheet" href="css/stage.css?v=89">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
+
+  <!-- SIGN IN PAGE: the website opens after this -->
+  <div class="gate" id="gate">
+    <div class="gate-left">
+      <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M12 4.4c0-1 .8-1.7 1.7-1.7.9 0 1.6.7 1.6 1.5 0 1-1.1 1.5-3.3 2.7" stroke="#FAF7F2" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M4.2 14.5L12 8.2l7.8 6.3" stroke="#FAF7F2" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M6.4 17.6a9.2 9.2 0 0 0 11.2 0" stroke="#D9E2D4" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="12" cy="14.5" r="1.35" fill="#FAF7F2"/>
+          </svg>
+        </span>
+        <span class="brand-text">FashionTravel<span class="brand-ai">AI</span></span>
+      </div>
+      <h1 class="gate-title">Know the weather, <em>know what to wear.</em></h1>
+      <p class="gate-text">Plan your outfits for every day of a trip, and chat with your friends about where to go.</p>
+      <div id="gate-form"></div>
+      <p class="gate-links"><a href="privacy.html">Privacy</a> <a href="terms.html">Terms</a></p>
+    </div>
+    <div class="gate-right" aria-hidden="true"><img src="assets/stage/sunny.webp?v=89" alt="" width="240" height="860" draggable="false"></div>
+  </div>
 
   <!-- Premium Sticky Navigation Bar -->
   <header class="nav-header" id="navbar">
@@ -52,7 +75,7 @@
           <li><a href="#demo-showcase" class="nav-link">Places</a></li>
           <li><a href="#calendar-preview" class="nav-link">Calendar</a></li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
-          <li><a href="#trip-groups" class="nav-link">Groups</a></li>
+          <li><a href="#trip-groups" class="nav-link">Trip chat</a></li>
           <li><button type="button" class="nav-link open-history">History</button></li>
         </ul>
       </nav>
@@ -82,7 +105,7 @@
       <li><a href="#demo-showcase" class="drawer-link">Places</a></li>
       <li><a href="#calendar-preview" class="drawer-link">Calendar</a></li>
       <li><a href="#how-it-works" class="drawer-link">How it works</a></li>
-      <li><a href="#trip-groups" class="drawer-link">Groups</a></li>
+      <li><a href="#trip-groups" class="drawer-link">Trip chat</a></li>
       <li><button type="button" class="drawer-link open-history">History</button></li>
       <li><button type="button" class="drawer-link open-account">Sign in</button></li>
     </ul>
@@ -128,7 +151,7 @@
                   See example outfits
                 </a>
                 <button class="hero-example-link" type="button" id="hero-example-trip-btn">Open an example trip: Lake Como, 4 days</button>
-                <a class="hero-example-link" href="#trip-groups">Plan with friends: make or join a group</a>
+                <a class="hero-example-link" href="#trip-groups">Trip chat: plan with your friends</a>
 
               </div>
 
@@ -143,7 +166,7 @@
             <!-- One person for each kind of weather. The word and the background change with the clothes. -->
             <div class="wx-stage" id="wx-stage" data-look="sunny" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Outfits for different weather">
               <div class="wx-word" id="wx-word" aria-hidden="true">Sunny</div>
-              <div class="wx-people" id="wx-people"><div class="stage-track"><div class="stage-fig" data-pos="c"><img class="soft-sunny" src="assets/stage/sunny.webp?v=88" width="240" height="860" alt="Woman in a white linen shirt, cream trousers and a straw hat" fetchpriority="high" draggable="false"></div></div></div>
+              <div class="wx-people" id="wx-people"><div class="stage-track"><div class="stage-fig" data-pos="c"><img class="soft-sunny" src="assets/stage/sunny.webp?v=89" width="240" height="860" alt="Woman in a white linen shirt, cream trousers and a straw hat" fetchpriority="high" draggable="false"></div></div></div>
               <div class="wx-foot">
                 <div class="wx-caption" aria-live="polite">
                   <strong id="wx-title">Sunny</strong>
@@ -190,11 +213,7 @@
       <div class="container crew-grid">
         <div class="crew-side">
           <h2 class="section-title">Plan the trip <em>together</em></h2>
-          <p class="section-description" id="crew-words">Make a group, send your friends its code, and chat about where to go and what to do. Everyone signs in first, so your trips and groups are saved.</p>
-          <div class="history-actions" id="crew-sign">
-            <button type="button" class="btn btn-primary open-account" data-new="1">Make an account</button>
-            <button type="button" class="btn btn-secondary open-account">Sign in</button>
-          </div>
+          <p class="section-description" id="crew-words">Make a group, send your friends its code, and chat about where to go and what to do.</p>
         </div>
         <div class="crew-card">
           <div id="crew-mine" hidden>
@@ -253,12 +272,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=88" alt="Woman in a green and gold lehenga" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=88" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=88" alt="Man in a navy hoodie and track pants" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=88" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=88" alt="Man in a cream sherwani" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=88" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=89" alt="Woman in a green and gold lehenga" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=89" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=89" alt="Man in a navy hoodie and track pants" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=89" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=89" alt="Man in a cream sherwani" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=89" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -1288,7 +1307,7 @@
               <button type="button" class="temp-unit-btn active" id="plan-unit-c" data-plan-unit="C" aria-pressed="true">°C</button>
               <button type="button" class="temp-unit-btn" id="plan-unit-f" data-plan-unit="F" aria-pressed="false">°F</button>
             </div>
-            <button class="btn btn-secondary btn-sm open-account" id="plan-save-btn" type="button">Sign in to save</button>
+            <button class="btn btn-secondary btn-sm" id="plan-chat-btn" type="button">Trip chat</button>
             <button class="btn btn-secondary btn-sm" id="modify-plan-btn" type="button">Edit answers</button>
             <button class="btn btn-primary btn-sm" id="print-plan-btn" type="button">Save / Print PDF</button>
           </div>
@@ -1499,7 +1518,6 @@
       <p class="history-note" id="history-note"></p>
       <div class="my-trips" id="history-list"></div>
       <button type="button" class="saved-trip-delete-btn" id="history-clear" hidden>Delete all history</button>
-      <div class="history-actions" id="history-sign"><button type="button" class="btn btn-primary btn-sm open-account">Sign in to save it in your account</button></div>
     </div>
   </div>
 
@@ -1570,19 +1588,19 @@
   </div>
 
   <!-- Scripts -->
-  <script defer src="js/colors.js?v=88"></script>
-  <script defer src="js/stage.js?v=88"></script>
-  <script defer src="js/main.js?v=88"></script>
-  <script defer src="js/animations.js?v=88"></script>
-  <script defer src="js/storage-service.js?v=88"></script>
-  <script defer src="js/wardrobe-vision.js?v=88"></script>
-  <script defer src="js/weather-service.js?v=88"></script>
-  <script defer src="js/recommendation-engine.js?v=88"></script>
-  <script defer src="js/prices.js?v=88"></script>
-  <script defer src="js/avatar-preview.js?v=88"></script>
-  <script defer src="js/model-viewer.js?v=88"></script>
-  <script defer src="js/planner.js?v=88"></script>
-  <script defer src="js/account.js?v=88"></script>
-  <script defer src="js/group.js?v=88"></script>
+  <script defer src="js/colors.js?v=89"></script>
+  <script defer src="js/stage.js?v=89"></script>
+  <script defer src="js/main.js?v=89"></script>
+  <script defer src="js/animations.js?v=89"></script>
+  <script defer src="js/storage-service.js?v=89"></script>
+  <script defer src="js/wardrobe-vision.js?v=89"></script>
+  <script defer src="js/weather-service.js?v=89"></script>
+  <script defer src="js/recommendation-engine.js?v=89"></script>
+  <script defer src="js/prices.js?v=89"></script>
+  <script defer src="js/avatar-preview.js?v=89"></script>
+  <script defer src="js/model-viewer.js?v=89"></script>
+  <script defer src="js/planner.js?v=89"></script>
+  <script defer src="js/account.js?v=89"></script>
+  <script defer src="js/group.js?v=89"></script>
 </body>
 </html>

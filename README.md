@@ -8,7 +8,7 @@ A travel outfit planner. You enter a place, your dates and your plans. It checks
 
 Made by **Muppalla Niharika**, starting from a 2026 hackathon idea, with help from AI coding assistants (Antigravity and Claude). I chose the features, tested the site and decided what to change.
 
-> **Status:** working student project, still being improved. It works without an account. An account (username, email, password, kept in Supabase) saves trips and groups on every device.
+> **Status:** working student project, still being improved. An account (username, email, password, kept in Supabase) saves trips and groups on every device.
 
 ## What it does
 
@@ -30,7 +30,7 @@ Then it shows:
 
 ## Privacy
 
-Without an account, trips stay in your own browser. Clothing photos are always read on your device and are never uploaded. See `privacy.html` for the services the site uses.
+Trips are saved in your account. Clothing photos are always read on your device and are never uploaded. See `privacy.html` for the services the site uses.
 
 ## Built with
 
