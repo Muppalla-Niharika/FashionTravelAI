@@ -525,3 +525,6 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
 .group-say .modal-input { flex: 1; min-width: 0; }
 #group-code { white-space: nowrap; }
 @media (max-width: 560px) { #group-code { font-size: 1.15rem; letter-spacing: 0.05em; } .group-dialog .modal-input { font-size: 16px; } }
+/* Six menu items stay on one line on smaller laptops */
+.nav-link { white-space: nowrap; }
+@media (min-width: 901px) and (max-width: 1180px) { .nav-links { gap: 1.1rem; } .nav-link { font-size: 0.8rem; } }

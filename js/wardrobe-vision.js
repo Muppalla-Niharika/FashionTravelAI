@@ -88,7 +88,7 @@
   const waiting = new Map();
   function reader() {
     if (worker) return worker;
-    worker = new Worker(new URL('js/clothes-worker.js?v=84', document.baseURI), { type: 'module' });
+    worker = new Worker(new URL('js/clothes-worker.js?v=85', document.baseURI), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const job = waiting.get(data.id);
       if (!job) return;
