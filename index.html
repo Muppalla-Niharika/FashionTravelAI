@@ -13,17 +13,17 @@
   <meta property="og:image" content="https://muppalla-niharika.github.io/FashionTravelAI/assets/images/og-share.jpg">
 
   <!-- The first picture and the letters start downloading before anything else -->
-  <link rel="preload" as="image" href="assets/stage/sunny.webp?v=87" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/stage/sunny.webp?v=88" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/cormorant-garamond-latin-wght-normal.woff2" crossorigin>
 
   <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/variables.css?v=87">
-  <link rel="stylesheet" href="css/base.css?v=87">
-  <link rel="stylesheet" href="css/components.css?v=87">
-  <link rel="stylesheet" href="css/landing.css?v=87">
-  <link rel="stylesheet" href="css/planner.css?v=87">
-  <link rel="stylesheet" href="css/refine.css?v=87">
-  <link rel="stylesheet" href="css/stage.css?v=87">
+  <link rel="stylesheet" href="css/variables.css?v=88">
+  <link rel="stylesheet" href="css/base.css?v=88">
+  <link rel="stylesheet" href="css/components.css?v=88">
+  <link rel="stylesheet" href="css/landing.css?v=88">
+  <link rel="stylesheet" href="css/planner.css?v=88">
+  <link rel="stylesheet" href="css/refine.css?v=88">
+  <link rel="stylesheet" href="css/stage.css?v=88">
 
   <!-- Favicon Monogram -->
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -52,12 +52,13 @@
           <li><a href="#demo-showcase" class="nav-link">Places</a></li>
           <li><a href="#calendar-preview" class="nav-link">Calendar</a></li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
-          <li><button type="button" class="nav-link open-group">Group</button></li>
+          <li><a href="#trip-groups" class="nav-link">Groups</a></li>
           <li><button type="button" class="nav-link open-history">History</button></li>
         </ul>
       </nav>
 
       <div class="nav-actions">
+        <button class="nav-sign open-account" type="button">Sign in</button>
         <button class="btn btn-secondary btn-sm trigger-start-planning" type="button">
           Plan my trip →
         </button>
@@ -81,8 +82,9 @@
       <li><a href="#demo-showcase" class="drawer-link">Places</a></li>
       <li><a href="#calendar-preview" class="drawer-link">Calendar</a></li>
       <li><a href="#how-it-works" class="drawer-link">How it works</a></li>
-      <li><button type="button" class="drawer-link open-group">Group</button></li>
+      <li><a href="#trip-groups" class="drawer-link">Groups</a></li>
       <li><button type="button" class="drawer-link open-history">History</button></li>
+      <li><button type="button" class="drawer-link open-account">Sign in</button></li>
     </ul>
     <button class="btn btn-primary drawer-cta trigger-start-planning" type="button">
       Plan my trip
@@ -126,7 +128,7 @@
                   See example outfits
                 </a>
                 <button class="hero-example-link" type="button" id="hero-example-trip-btn">Open an example trip: Lake Como, 4 days</button>
-                <button class="hero-example-link open-group" type="button">Plan with friends: make a group code</button>
+                <a class="hero-example-link" href="#trip-groups">Plan with friends: make or join a group</a>
 
               </div>
 
@@ -141,7 +143,7 @@
             <!-- One person for each kind of weather. The word and the background change with the clothes. -->
             <div class="wx-stage" id="wx-stage" data-look="sunny" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Outfits for different weather">
               <div class="wx-word" id="wx-word" aria-hidden="true">Sunny</div>
-              <div class="wx-people" id="wx-people"><div class="stage-track"><div class="stage-fig" data-pos="c"><img class="soft-sunny" src="assets/stage/sunny.webp?v=87" width="240" height="860" alt="Woman in a white linen shirt, cream trousers and a straw hat" fetchpriority="high" draggable="false"></div></div></div>
+              <div class="wx-people" id="wx-people"><div class="stage-track"><div class="stage-fig" data-pos="c"><img class="soft-sunny" src="assets/stage/sunny.webp?v=88" width="240" height="860" alt="Woman in a white linen shirt, cream trousers and a straw hat" fetchpriority="high" draggable="false"></div></div></div>
               <div class="wx-foot">
                 <div class="wx-caption" aria-live="polite">
                   <strong id="wx-title">Sunny</strong>
@@ -179,6 +181,32 @@
               <span>Save your plan as PDF</span>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT AND TRIP GROUPS -->
+    <section class="section crew-section" id="trip-groups">
+      <div class="container crew-grid">
+        <div class="crew-side">
+          <h2 class="section-title">Plan the trip <em>together</em></h2>
+          <p class="section-description" id="crew-words">Make a group, send your friends its code, and chat about where to go and what to do. Everyone signs in first, so your trips and groups are saved.</p>
+          <div class="history-actions" id="crew-sign">
+            <button type="button" class="btn btn-primary open-account" data-new="1">Make an account</button>
+            <button type="button" class="btn btn-secondary open-account">Sign in</button>
+          </div>
+        </div>
+        <div class="crew-card">
+          <div id="crew-mine" hidden>
+            <h3>Your groups <span id="crew-count"></span></h3>
+            <ul class="crew-list" id="crew-list"></ul>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="crew-new">Make a new group</button>
+          <form id="crew-join">
+            <label class="modal-label" for="group-enter">Got a code from a friend?</label>
+            <div class="pass-row"><input class="modal-input group-enter" id="group-enter" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="8 letters and numbers"><button type="submit" class="btn btn-primary btn-sm" id="group-join">Join</button></div>
+          </form>
+          <p class="history-msg" id="crew-msg" role="status" aria-live="polite"></p>
         </div>
       </div>
     </section>
@@ -225,12 +253,12 @@
           <p class="section-description">Choose the face, skin, hair and size. Then see every outfit on them.</p>
         </div>
         <div class="people-row" tabindex="0" role="group" aria-label="Six example models">
-          <img src="assets/stage/person_1.webp?v=87" alt="Woman in a green and gold lehenga" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_2.webp?v=87" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_3.webp?v=87" alt="Man in a navy hoodie and track pants" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_4.webp?v=87" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_5.webp?v=87" alt="Man in a cream sherwani" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
-          <img src="assets/stage/person_6.webp?v=87" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_1.webp?v=88" alt="Woman in a green and gold lehenga" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_2.webp?v=88" alt="Woman in a white shirt, blue jeans and sneakers" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_3.webp?v=88" alt="Man in a navy hoodie and track pants" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_4.webp?v=88" alt="Woman in a yellow kurti with a red dupatta" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_5.webp?v=88" alt="Man in a cream sherwani" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
+          <img src="assets/stage/person_6.webp?v=88" alt="Woman in a winter coat, knitted cap and scarf" loading="lazy" fetchpriority="low" decoding="async" draggable="false">
         </div>
         <button class="btn btn-primary trigger-start-planning" type="button">Create your model</button>
       </div>
@@ -1260,6 +1288,7 @@
               <button type="button" class="temp-unit-btn active" id="plan-unit-c" data-plan-unit="C" aria-pressed="true">°C</button>
               <button type="button" class="temp-unit-btn" id="plan-unit-f" data-plan-unit="F" aria-pressed="false">°F</button>
             </div>
+            <button class="btn btn-secondary btn-sm open-account" id="plan-save-btn" type="button">Sign in to save</button>
             <button class="btn btn-secondary btn-sm" id="modify-plan-btn" type="button">Edit answers</button>
             <button class="btn btn-primary btn-sm" id="print-plan-btn" type="button">Save / Print PDF</button>
           </div>
@@ -1470,18 +1499,33 @@
       <p class="history-note" id="history-note"></p>
       <div class="my-trips" id="history-list"></div>
       <button type="button" class="saved-trip-delete-btn" id="history-clear" hidden>Delete all history</button>
+      <div class="history-actions" id="history-sign"><button type="button" class="btn btn-primary btn-sm open-account">Sign in to save it in your account</button></div>
+    </div>
+  </div>
+
+  <!-- Account: username, email and password -->
+  <div class="wardrobe-modal-overlay" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title" style="display: none;">
+    <div class="wardrobe-modal-dialog history-dialog account-dialog">
+      <div class="history-head">
+        <h2 class="wardrobe-modal-title" id="account-title">Sign in</h2>
+        <button type="button" class="modal-close-btn" id="account-close" aria-label="Close sign in">&times;</button>
+      </div>
+      <p class="history-note" id="account-why"></p>
       <form id="account-form">
-        <div id="account-out" hidden>
-          <h3>Keep it on every phone</h3>
-          <p class="history-note">Optional. Sign in to see your trips on any device. Your photos stay on this one.</p>
+        <div id="account-out">
+          <div id="account-name-row" hidden>
+            <label class="modal-label" for="account-name">Username</label>
+            <input class="modal-input" id="account-name" type="text" autocomplete="nickname" maxlength="24" aria-describedby="account-name-help">
+            <p class="history-note" id="account-name-help">Your friends see this name in your groups.</p>
+          </div>
           <label class="modal-label" for="account-mail">Email</label>
-          <input class="modal-input" id="account-mail" type="email" autocomplete="email" maxlength="200">
-          <label class="modal-label" for="account-pass">Password, at least 8 characters</label>
-          <input class="modal-input" id="account-pass" type="password" autocomplete="current-password" maxlength="72">
+          <input class="modal-input" id="account-mail" type="email" autocomplete="username" maxlength="200">
+          <label class="modal-label" for="account-pass">Password</label>
+          <div class="pass-row"><input class="modal-input" id="account-pass" type="password" autocomplete="current-password" maxlength="72"><button type="button" class="pass-show" id="account-show" aria-pressed="false" aria-controls="account-pass">Show</button></div>
           <div class="history-actions"><button type="submit" class="btn btn-primary btn-sm" id="account-go">Sign in</button><button type="button" class="saved-trip-delete-btn" id="account-switch">Make a new account</button></div>
         </div>
         <div id="account-in" hidden>
-          <p class="history-note">Signed in as <strong id="account-email"></strong></p>
+          <p class="history-note">Signed in with <strong id="account-email"></strong>. Your trips and groups are on every phone or laptop where you sign in.</p>
           <div class="history-actions"><button type="button" class="btn btn-secondary btn-sm" id="account-signout">Sign out</button><button type="button" class="saved-trip-delete-btn" id="account-delete">Delete my account</button></div>
         </div>
         <p class="history-msg" id="account-msg" role="status" aria-live="polite"></p>
@@ -1489,28 +1533,20 @@
     </div>
   </div>
 
-  <!-- Trip group: a code to join, and a chat -->
+  <!-- Trip group: make one, or chat in one -->
   <div class="wardrobe-modal-overlay" id="group-modal" role="dialog" aria-modal="true" aria-labelledby="group-title" style="display: none;">
     <div class="wardrobe-modal-dialog history-dialog group-dialog">
       <div class="history-head">
         <h2 class="wardrobe-modal-title" id="group-title">Plan with friends</h2>
         <button type="button" class="modal-close-btn" id="group-close" aria-label="Close group">&times;</button>
       </div>
-      <div id="group-start">
-        <p class="history-note">Make a code and send it to your friends. Everyone with the code can chat here about where to go and what to do. No account needed.</p>
-        <label class="modal-label" for="group-me">Your name</label>
-        <input class="modal-input" id="group-me" type="text" autocomplete="given-name" maxlength="24">
-        <h3>Make a new group</h3>
+      <form id="group-start">
         <label class="modal-label" for="group-name">Group name</label>
         <input class="modal-input" id="group-name" type="text" autocomplete="off" maxlength="40" placeholder="Our trip">
         <label class="modal-label" for="group-size">How many members, with you? (2 to 20)</label>
         <input class="modal-input" id="group-size" type="number" inputmode="numeric" min="2" max="20" value="4">
-        <div class="history-actions"><button type="button" class="btn btn-primary btn-sm" id="group-make">Make a group code</button></div>
-        <h3>Or join a group</h3>
-        <label class="modal-label" for="group-enter">Group code</label>
-        <input class="modal-input group-enter" id="group-enter" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">
-        <div class="history-actions"><button type="button" class="btn btn-secondary btn-sm" id="group-join">Join</button></div>
-      </div>
+        <div class="history-actions"><button type="submit" class="btn btn-primary btn-sm" id="group-make">Make the group code</button></div>
+      </form>
       <div id="group-room" hidden>
         <div class="group-top">
           <div><span class="history-note">Group code</span><strong id="group-code"></strong></div>
@@ -1526,7 +1562,7 @@
         <div class="history-actions">
           <button type="button" class="saved-trip-delete-btn" id="group-trip">Send my trip to the group</button>
           <button type="button" class="saved-trip-delete-btn" id="group-leave">Leave group</button>
-          <button type="button" class="saved-trip-delete-btn" id="group-end">End group</button>
+          <button type="button" class="saved-trip-delete-btn" id="group-end">Delete group</button>
         </div>
       </div>
       <p class="history-msg" id="group-msg" role="status" aria-live="polite"></p>
@@ -1534,19 +1570,19 @@
   </div>
 
   <!-- Scripts -->
-  <script defer src="js/colors.js?v=87"></script>
-  <script defer src="js/stage.js?v=87"></script>
-  <script defer src="js/main.js?v=87"></script>
-  <script defer src="js/animations.js?v=87"></script>
-  <script defer src="js/storage-service.js?v=87"></script>
-  <script defer src="js/wardrobe-vision.js?v=87"></script>
-  <script defer src="js/weather-service.js?v=87"></script>
-  <script defer src="js/recommendation-engine.js?v=87"></script>
-  <script defer src="js/prices.js?v=87"></script>
-  <script defer src="js/avatar-preview.js?v=87"></script>
-  <script defer src="js/model-viewer.js?v=87"></script>
-  <script defer src="js/planner.js?v=87"></script>
-  <script defer src="js/account.js?v=87"></script>
-  <script defer src="js/group.js?v=87"></script>
+  <script defer src="js/colors.js?v=88"></script>
+  <script defer src="js/stage.js?v=88"></script>
+  <script defer src="js/main.js?v=88"></script>
+  <script defer src="js/animations.js?v=88"></script>
+  <script defer src="js/storage-service.js?v=88"></script>
+  <script defer src="js/wardrobe-vision.js?v=88"></script>
+  <script defer src="js/weather-service.js?v=88"></script>
+  <script defer src="js/recommendation-engine.js?v=88"></script>
+  <script defer src="js/prices.js?v=88"></script>
+  <script defer src="js/avatar-preview.js?v=88"></script>
+  <script defer src="js/model-viewer.js?v=88"></script>
+  <script defer src="js/planner.js?v=88"></script>
+  <script defer src="js/account.js?v=88"></script>
+  <script defer src="js/group.js?v=88"></script>
 </body>
 </html>

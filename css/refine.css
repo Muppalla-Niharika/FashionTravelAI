@@ -528,3 +528,30 @@ button.nav-link, button.drawer-link { border: 0; background: none; cursor: point
 /* Six menu items stay on one line on smaller laptops */
 .nav-link { white-space: nowrap; }
 @media (min-width: 901px) and (max-width: 1180px) { .nav-links { gap: 1.1rem; } .nav-link { font-size: 0.8rem; } }
+
+/* Sign in, and trip groups on the first page */
+.nav-sign { min-height: 40px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 0.9rem; border: 1px solid #4A5D45; border-radius: 10px; background: none; color: #34442F; font: inherit; font-size: 0.93rem; font-weight: 600; cursor: pointer; }
+.nav-sign:hover { background: #E9EDE5; }
+.account-dialog { max-width: 440px; }
+.account-dialog .modal-input, .crew-card .modal-input { font-size: 16px; }
+.pass-row { display: flex; gap: 0.6rem; align-items: stretch; }
+.pass-row .modal-input { flex: 1; min-width: 0; width: auto; }
+.pass-show { min-width: 64px; border: 1px solid var(--line); border-radius: 10px; background: none; color: #34442F; font: inherit; font-weight: 600; cursor: pointer; }
+.crew-section { padding-block: clamp(2.5rem, 6vw, 4.5rem); scroll-margin-top: 70px; }
+.crew-section [hidden] { display: none !important; }
+.crew-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; }
+.crew-side .section-title, .crew-side .section-description { text-align: left; margin-inline: 0; }
+.crew-card { padding: clamp(1.1rem, 3vw, 1.7rem); border: 1px solid var(--line); border-radius: 16px; background: #FFFDF8; }
+.crew-card h3 { margin: 0 0 0.3rem; font-size: 1.1rem; }
+.crew-card h3 span { font-weight: 400; font-size: 0.93rem; color: #5E574C; }
+.crew-card .modal-label { display: block; margin: 1.1rem 0 0.35rem; }
+.crew-card .group-enter::placeholder { text-transform: none; letter-spacing: 0; }
+.crew-list { list-style: none; margin: 0 0 1rem; padding: 0; max-height: 300px; overflow-y: auto; }
+.crew-list li { border-top: 1px solid var(--line); }
+.crew-list button { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; min-height: 52px; padding: 0.5rem 0.2rem; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.crew-list button:hover strong { text-decoration: underline; }
+.crew-list strong { overflow-wrap: anywhere; }
+.crew-list span { flex: none; font-size: 0.9rem; color: #5E574C; }
+.crew-list b { color: #7A3514; }
+@media (max-width: 760px) { .crew-grid { grid-template-columns: minmax(0, 1fr); } .nav-sign { max-width: 110px; } }
+#plan-save-btn[hidden] { display: none !important; }

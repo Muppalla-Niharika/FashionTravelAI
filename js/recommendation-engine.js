@@ -113,9 +113,11 @@
     { id: 'w_bot_wool_trousers', name: 'Heavyweight warm trousers', category: 'bottom', subCategory: 'trousers', warmth: 4, minTemp: -20, maxTemp: 15, kneeCovered: true, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'casual', 'modest'], acts: ['sightseeing', 'work', 'dinner', 'shopping'], defaultColors: ['black', 'brown', 'grey', 'navy'] },
     { id: 'w_bot_palazzo', name: 'Loose wide-leg palazzo trousers', category: 'bottom', subCategory: 'palazzo', warmth: 1, minTemp: 20, maxTemp: 44, kneeCovered: true, material: 'cotton', waterSafe: false, styles: ['casual', 'cute', 'modest', 'floral', 'elegant'], acts: ['beach', 'relaxing', 'sightseeing', 'temple', 'dinner'], defaultColors: ['white', 'beige', 'olive'] },
     { id: 'w_bot_shorts', name: 'Breathable cotton shorts', category: 'bottom', subCategory: 'shorts', warmth: 1, minTemp: 24, maxTemp: 44, kneeCovered: false, material: 'cotton', waterSafe: false, styles: ['casual', 'sporty', 'cute', 'streetwear', 'trendy'], acts: ['beach', 'hiking', 'relaxing'], defaultColors: ['beige', 'white', 'olive'] },
+    { id: 'w_bot_leggings', name: 'Stretch sports leggings', category: 'bottom', subCategory: 'leggings', warmth: 3, minTemp: -12, maxTemp: 34, kneeCovered: true, material: 'stretch', waterSafe: true, only: 'active', styles: ['sporty', 'casual', 'comfy'], acts: ['sports', 'hiking'], defaultColors: ['black', 'navy', 'grey', 'olive'] },
     { id: 'w_bot_skirt', name: 'Midi A-line skirt', category: 'bottom', subCategory: 'skirt', warmth: 1, minTemp: 14, maxTemp: 40, kneeCovered: true, material: 'cotton', waterSafe: true, styles: ['cute', 'elegant', 'floral', 'modest', 'trendy'], acts: ['dinner', 'party', 'temple', 'shopping'], defaultColors: ['olive', 'beige', 'maroon', 'navy'] },
     // Full outfits
     { id: 'w_full_dress', name: 'Cotton midi dress', category: 'full', subCategory: 'dress', warmth: 1, minTemp: 20, maxTemp: 42, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, styles: ['elegant', 'cute', 'floral', 'casual'], acts: ['dinner', 'party', 'beach', 'sightseeing', 'relaxing'], defaultColors: ['green', 'pink', 'beige', 'blue'] },
+    { id: 'w_full_evening', name: 'Elegant satin midi dress', category: 'full', subCategory: 'dress', warmth: 2, minTemp: -25, maxTemp: 33, sleeveless: false, kneeCovered: true, material: 'satin', waterSafe: false, dressy: true, styles: ['elegant', 'glam', 'feminine', 'classic', 'formal', 'minimal', 'trendy'], acts: ['wedding', 'party', 'dinner', 'date'], defaultColors: ['green', 'maroon', 'navy', 'pink', 'sky_blue'] },
     { id: 'w_full_sdress', name: 'Short sleeveless dress', category: 'full', subCategory: 'dress', warmth: 1, minTemp: 24, maxTemp: 46, sleeveless: true, kneeCovered: false, material: 'cotton', waterSafe: true, styles: ['cute', 'trendy', 'casual', 'floral', 'feminine', 'glam', 'resort'], acts: ['dinner', 'party', 'date', 'beach', 'cafe', 'shopping', 'photoshoot', 'sightseeing'], defaultColors: ['pink', 'white', 'sky_blue', 'yellow'] },
     { id: 'w_full_kurta', name: 'Cotton kurta with trousers', category: 'full', subCategory: 'kurta', warmth: 2, minTemp: 16, maxTemp: 42, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, styles: ['traditional', 'modest', 'elegant', 'cute'], acts: ['temple', 'wedding', 'dinner', 'sightseeing'], defaultColors: ['yellow', 'pink', 'olive', 'maroon'] },
     { id: 'w_full_lehenga', name: 'Lehenga with blouse and dupatta', category: 'full', subCategory: 'lehenga', warmth: 2, minTemp: 16, maxTemp: 38, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, southAsian: true, styles: ['traditional', 'elegant', 'glam', 'trendy'], acts: ['wedding'], defaultColors: ['pink', 'maroon', 'green', 'sky_blue'] },
@@ -123,7 +125,8 @@
     { id: 'w_full_saree', name: 'Light cotton saree', category: 'full', subCategory: 'saree', warmth: 1, minTemp: 20, maxTemp: 42, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, southAsian: true, styles: ['traditional', 'elegant'], acts: ['temple', 'wedding'], defaultColors: ['maroon', 'green', 'yellow', 'pink'] },
     // Outerwear
     { id: 'w_out_rain', name: 'Hooded waterproof jacket', category: 'outerwear', subCategory: 'waterproof_jacket', warmth: 3, minTemp: -5, maxTemp: 24, rainProof: true, material: 'waterproof', waterSafe: true, styles: ['casual', 'sporty', 'minimal', 'streetwear', 'modest'], acts: ['sightseeing', 'hiking', 'shopping', 'relaxing', 'work'], defaultColors: ['olive', 'navy', 'black', 'beige'] },
-    { id: 'w_out_coat', name: 'Warm long winter coat', category: 'outerwear', subCategory: 'coat', warmth: 5, minTemp: -25, maxTemp: 12, rainProof: false, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'modest'], acts: ['sightseeing', 'work', 'dinner', 'party', 'shopping'], defaultColors: ['brown', 'black', 'grey', 'navy'] },
+    { id: 'w_out_coat', name: 'Warm long winter coat', category: 'outerwear', subCategory: 'coat', warmth: 5, minTemp: -25, maxTemp: 12, rainProof: false, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'modest'], acts: ['sightseeing', 'work', 'dinner', 'party', 'shopping', 'wedding', 'temple'], defaultColors: ['brown', 'black', 'grey', 'navy'] },
+    { id: 'w_out_trench', name: 'Belted trench coat', category: 'outerwear', subCategory: 'trench', warmth: 3, minTemp: 6, maxTemp: 23, rainProof: true, material: 'coated cotton', waterSafe: true, styles: ['elegant', 'classic', 'minimal', 'formal', 'modest', 'glam'], acts: ['work', 'dinner', 'wedding', 'party', 'date', 'temple', 'museum', 'cafe'], defaultColors: ['beige', 'navy', 'black'] },
     { id: 'w_out_blazer', name: 'Light cotton blazer', category: 'outerwear', subCategory: 'blazer', warmth: 2, minTemp: 12, maxTemp: 22, rainProof: false, material: 'cotton', waterSafe: false, styles: ['elegant', 'minimal', 'work'], acts: ['work', 'dinner', 'party', 'wedding'], defaultColors: ['beige', 'navy', 'black'] },
     { id: 'w_out_jacket', name: 'Light everyday jacket', category: 'outerwear', subCategory: 'jacket', warmth: 3, minTemp: 6, maxTemp: 19, rainProof: false, material: 'cotton', waterSafe: false, styles: ['casual', 'streetwear', 'trendy', 'sporty'], acts: ['sightseeing', 'shopping', 'relaxing', 'hiking'], defaultColors: ['olive', 'black', 'beige', 'navy'] },
     // Shoes
@@ -131,6 +134,8 @@
     { id: 'w_shoe_walk', name: 'Closed walking shoes', category: 'footwear', subCategory: 'shoes', warmth: 2, minTemp: 5, maxTemp: 32, rainProof: false, closedToe: true, isWhiteSneaker: false, material: 'leather', waterSafe: false, styles: ['casual', 'sporty', 'minimal', 'streetwear'], acts: ['sightseeing', 'hiking', 'shopping', 'work', 'relaxing'], defaultColors: ['beige', 'brown', 'black', 'grey'] },
     { id: 'w_shoe_sneaker', name: 'Breathable walking sneakers', category: 'footwear', subCategory: 'sneakers', warmth: 1, minTemp: 14, maxTemp: 46, rainProof: false, closedToe: true, material: 'mesh', waterSafe: true, styles: ['casual', 'sporty', 'minimal', 'streetwear', 'trendy', 'cute'], acts: ['sightseeing', 'hiking', 'shopping', 'concert', 'relaxing', 'work'], defaultColors: ['grey', 'black', 'beige', 'navy'] },
     { id: 'w_shoe_heel', name: 'Low block heels', category: 'footwear', subCategory: 'heels', warmth: 1, minTemp: 17, maxTemp: 44, rainProof: false, closedToe: false, material: 'leather', waterSafe: false, styles: ['elegant', 'trendy', 'cute', 'floral', 'traditional', 'minimal', 'modest'], acts: ['dinner', 'party', 'wedding'], defaultColors: ['beige', 'black', 'gold'] },
+    { id: 'w_shoe_loafer', name: 'Leather loafers', category: 'footwear', subCategory: 'loafers', warmth: 2, minTemp: 7, maxTemp: 30, rainProof: false, closedToe: true, material: 'leather', waterSafe: false, styles: ['elegant', 'minimal', 'classic', 'preppy', 'work'], acts: ['work', 'dinner', 'date', 'cafe', 'museum'], defaultColors: ['black', 'brown'] },
+    { id: 'w_shoe_ankle', name: 'Smart ankle boots', category: 'footwear', subCategory: 'boots', warmth: 3, minTemp: -20, maxTemp: 16, rainProof: false, closedToe: true, material: 'leather', waterSafe: false, styles: ['elegant', 'trendy', 'classic', 'casual', 'edgy', 'minimal', 'glam'], acts: ['wedding', 'party', 'dinner', 'date', 'work', 'shopping', 'cafe', 'concert'], defaultColors: ['black', 'brown'] },
     { id: 'w_shoe_sandal', name: 'Flat leather sandals', category: 'footwear', subCategory: 'sandals', warmth: 1, minTemp: 21, maxTemp: 44, rainProof: false, closedToe: false, material: 'leather', waterSafe: false, styles: ['casual', 'cute', 'minimal', 'traditional', 'floral'], acts: ['beach', 'relaxing', 'temple', 'shopping'], defaultColors: ['brown', 'beige', 'gold'] }
   ];
 
@@ -150,15 +155,18 @@
     { id: 'm_bot_chinos', name: 'Straight cotton trousers', category: 'bottom', subCategory: 'trousers', warmth: 2, minTemp: 4, maxTemp: 34, kneeCovered: true, material: 'cotton', waterSafe: true, styles: ['casual', 'minimal', 'elegant', 'modest'], acts: ['work', 'dinner', 'sightseeing', 'temple', 'shopping'], defaultColors: ['beige', 'navy', 'grey', 'olive'] },
     { id: 'm_bot_jeans', name: 'Dark straight jeans', category: 'bottom', subCategory: 'jeans', warmth: 3, minTemp: -12, maxTemp: 25, kneeCovered: true, material: 'denim', waterSafe: true, styles: ['casual', 'streetwear', 'trendy'], acts: ['sightseeing', 'shopping', 'relaxing', 'hiking'], defaultColors: ['navy', 'black', 'grey'] },
     { id: 'm_bot_wool_trousers', name: 'Warm wool trousers', category: 'bottom', subCategory: 'trousers', warmth: 4, minTemp: -20, maxTemp: 15, kneeCovered: true, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'modest'], acts: ['work', 'dinner', 'sightseeing', 'wedding'], defaultColors: ['grey', 'black', 'navy', 'brown'] },
+    { id: 'm_bot_track', name: 'Soft track trousers', category: 'bottom', subCategory: 'track_pants', warmth: 3, minTemp: -12, maxTemp: 32, kneeCovered: true, material: 'cotton', waterSafe: true, only: 'active', styles: ['sporty', 'casual', 'comfy'], acts: ['sports'], defaultColors: ['black', 'navy', 'grey'] },
+    { id: 'm_bot_suit', name: 'Tailored suit trousers', category: 'bottom', subCategory: 'trousers', warmth: 2, minTemp: 5, maxTemp: 32, kneeCovered: true, material: 'suiting', waterSafe: false, dressy: true, styles: ['elegant', 'formal', 'classic'], acts: ['wedding', 'work', 'party'], defaultColors: ['navy', 'grey', 'black'] },
     { id: 'm_bot_shorts', name: 'Breathable cotton shorts', category: 'bottom', subCategory: 'shorts', warmth: 1, minTemp: 22, maxTemp: 44, kneeCovered: false, material: 'cotton', waterSafe: false, styles: ['casual', 'sporty', 'streetwear'], acts: ['beach', 'hiking', 'relaxing', 'sightseeing'], defaultColors: ['beige', 'navy', 'olive'] },
     { id: 'm_bot_lined', name: 'Fleece-lined straight trousers', category: 'bottom', subCategory: 'trousers', warmth: 4, minTemp: -25, maxTemp: 14, kneeCovered: true, material: 'cotton', waterSafe: true, styles: ['casual', 'sporty', 'minimal', 'modest', 'streetwear'], acts: ['sightseeing', 'hiking', 'shopping', 'relaxing', 'temple'], defaultColors: ['black', 'grey', 'olive', 'navy'] },
     { id: 'm_bot_cord', name: 'Straight corduroy trousers', category: 'bottom', subCategory: 'trousers', warmth: 3, minTemp: -15, maxTemp: 17, kneeCovered: true, material: 'cotton', waterSafe: true, styles: ['casual', 'trendy', 'minimal', 'modest'], acts: ['sightseeing', 'shopping', 'relaxing', 'work', 'temple'], defaultColors: ['brown', 'olive', 'navy', 'beige'] },
     // Full outfits
-    { id: 'm_full_sherwani', name: 'Sherwani set', category: 'full', subCategory: 'sherwani', warmth: 3, minTemp: 10, maxTemp: 34, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, southAsian: true, styles: ['traditional', 'elegant', 'glam', 'formal'], acts: ['wedding'], defaultColors: ['cream', 'maroon', 'navy', 'green'] },
+    { id: 'm_full_sherwani', name: 'Sherwani set', category: 'full', subCategory: 'sherwani', warmth: 3, minTemp: 15, maxTemp: 34, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, southAsian: true, styles: ['traditional', 'elegant', 'glam', 'formal'], acts: ['wedding'], defaultColors: ['cream', 'maroon', 'navy', 'green'] },
     { id: 'm_full_kurta', name: 'Cotton kurta pajama', category: 'full', subCategory: 'kurta', warmth: 2, minTemp: 16, maxTemp: 40, sleeveless: false, kneeCovered: true, material: 'cotton', waterSafe: false, styles: ['traditional', 'modest', 'elegant'], acts: ['temple', 'wedding', 'dinner'], defaultColors: ['beige', 'white', 'navy', 'maroon'] },
     // Outerwear
     { id: 'm_out_rain', name: 'Waterproof shell jacket', category: 'outerwear', subCategory: 'waterproof_jacket', warmth: 3, minTemp: -5, maxTemp: 24, rainProof: true, material: 'waterproof', waterSafe: true, styles: ['casual', 'sporty', 'minimal', 'streetwear'], acts: ['sightseeing', 'hiking', 'work', 'shopping', 'relaxing'], defaultColors: ['navy', 'olive', 'black', 'grey'] },
-    { id: 'm_out_coat', name: 'Warm wool overcoat', category: 'outerwear', subCategory: 'coat', warmth: 5, minTemp: -25, maxTemp: 12, rainProof: false, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'casual'], acts: ['work', 'dinner', 'sightseeing', 'party'], defaultColors: ['black', 'grey', 'brown', 'navy'] },
+    { id: 'm_out_coat', name: 'Warm wool overcoat', category: 'outerwear', subCategory: 'coat', warmth: 5, minTemp: -25, maxTemp: 12, rainProof: false, material: 'wool', waterSafe: true, styles: ['elegant', 'minimal', 'casual'], acts: ['work', 'dinner', 'sightseeing', 'party', 'wedding', 'temple'], defaultColors: ['black', 'grey', 'brown', 'navy'] },
+    { id: 'm_out_trench', name: 'Belted trench coat', category: 'outerwear', subCategory: 'trench', warmth: 3, minTemp: 6, maxTemp: 23, rainProof: true, material: 'coated cotton', waterSafe: true, styles: ['elegant', 'classic', 'minimal', 'formal', 'modest', 'glam'], acts: ['work', 'dinner', 'wedding', 'party', 'date', 'temple', 'museum', 'cafe'], defaultColors: ['beige', 'navy', 'black'] },
     { id: 'm_out_blazer', name: 'Structured blazer', category: 'outerwear', subCategory: 'blazer', warmth: 2, minTemp: 12, maxTemp: 22, rainProof: false, material: 'cotton', waterSafe: false, styles: ['elegant', 'minimal'], acts: ['work', 'dinner', 'wedding', 'party'], defaultColors: ['navy', 'grey', 'beige'] },
     { id: 'm_out_jacket', name: 'Light overshirt jacket', category: 'outerwear', subCategory: 'jacket', warmth: 3, minTemp: 6, maxTemp: 19, rainProof: false, material: 'cotton', waterSafe: false, styles: ['casual', 'streetwear', 'trendy'], acts: ['sightseeing', 'shopping', 'relaxing'], defaultColors: ['olive', 'navy', 'brown', 'black'] },
     // Shoes
@@ -166,6 +174,7 @@
     { id: 'm_shoe_walk', name: 'Closed walking shoes', category: 'footwear', subCategory: 'shoes', warmth: 2, minTemp: 5, maxTemp: 32, rainProof: false, closedToe: true, isWhiteSneaker: false, material: 'leather', waterSafe: false, styles: ['casual', 'sporty', 'minimal', 'streetwear'], acts: ['sightseeing', 'work', 'shopping', 'relaxing'], defaultColors: ['brown', 'black', 'navy', 'grey'] },
     { id: 'm_shoe_sneaker', name: 'Breathable walking sneakers', category: 'footwear', subCategory: 'sneakers', warmth: 1, minTemp: 14, maxTemp: 46, rainProof: false, closedToe: true, material: 'mesh', waterSafe: true, styles: ['casual', 'sporty', 'minimal', 'streetwear', 'trendy'], acts: ['sightseeing', 'hiking', 'shopping', 'concert', 'relaxing'], defaultColors: ['grey', 'black', 'navy', 'beige'] },
     { id: 'm_shoe_loafer', name: 'Leather loafers', category: 'footwear', subCategory: 'loafers', warmth: 2, minTemp: 12, maxTemp: 44, rainProof: false, closedToe: true, material: 'leather', waterSafe: false, styles: ['elegant', 'minimal', 'trendy', 'traditional'], acts: ['dinner', 'party', 'wedding', 'work'], defaultColors: ['brown', 'black'] },
+    { id: 'm_shoe_boot', name: 'Leather ankle boots', category: 'footwear', subCategory: 'boots', warmth: 3, minTemp: -20, maxTemp: 15, rainProof: false, closedToe: true, material: 'leather', waterSafe: false, styles: ['elegant', 'trendy', 'classic', 'casual', 'minimal'], acts: ['wedding', 'party', 'dinner', 'date', 'work', 'shopping', 'cafe', 'concert'], defaultColors: ['brown', 'black'] },
     { id: 'm_shoe_sandal', name: 'Leather sandals', category: 'footwear', subCategory: 'sandals', warmth: 1, minTemp: 22, maxTemp: 44, rainProof: false, closedToe: false, material: 'leather', waterSafe: false, styles: ['casual', 'traditional'], acts: ['beach', 'relaxing', 'temple'], defaultColors: ['brown', 'black'] }
   ];
 
@@ -190,6 +199,13 @@
   const WESTERN_JEWELLERY = {
     w_x_jhumka: ['drop earrings'], w_x_studs: ['drop earrings'], w_x_set: ['Fine', 'necklace'], w_x_chain: ['Fine', 'necklace'], w_x_bangles: ['Slim', 'bracelet']
   };
+  const SOUTH_ASIA = /india|nepal|sri lanka|bangladesh|pakistan|bhutan|maldives/i;
+  // Lehengas, sarees and kurtas are everyday ideas at home. Abroad they are only offered to someone who picked a traditional or fusion style.
+  function isAbroad(profile, state) {
+    const where = (profile && profile.country) || (state.selectedPlace && state.selectedPlace.country) || '';
+    return Boolean(where) && !SOUTH_ASIA.test(`${where} ${profile && profile.country ? '' : state.destination || ''}`);
+  }
+  const lovesTradition = (state) => (state.styles || []).some(s => ['traditional', 'fusion'].includes(s));
   const INDIAN_WEAR = /saree|lehenga|sherwani|kurta|kurti|salwar|anarkali/;
   const isIndianLook = (look) => [look.fullOutfit, look.top, look.bottom].some(i => i && INDIAN_WEAR.test(`${i.subCategory || ''} ${i.name || ''}`.toLowerCase()));
   function metalFor(look, state) {
@@ -323,6 +339,7 @@
     cardigan: { over: ['tee', 'dress', 'shirt'], max: 23, min: 8, groups: ['daytime', 'dinner', 'work', 'travel'], who: 'women', how: (b) => `The long cardigan hangs open over the ${b}, so you see both layers.` },
     blazer: { over: ['tee', 'shirt', 'dress'], max: 26, min: 10, groups: ['dinner', 'work', 'party'], how: (b) => `The blazer makes the ${b} smart enough for this plan.` },
     ethnic_jacket: { over: ['kurta'], max: 33, min: 14, groups: ['daytime', 'dinner', 'festive', 'temple'], who: 'women', how: (b) => `The long ethnic jacket is worn open over the ${b}, so no dupatta is needed.` },
+    shawl: { over: ['set', 'dress'], max: 22, min: 5, groups: ['festive', 'dinner', 'party', 'temple', 'work'], who: 'women', how: (b) => `Put the shawl over your shoulders when it gets cool. It does not hide the ${b}.` },
     nehru_jacket: { over: ['kurta'], max: 33, min: 8, groups: ['dinner', 'festive', 'temple', 'work'], who: 'men', how: (b) => `The Nehru jacket is buttoned over the ${b}.` }
   };
   const LAYER_IDEAS = [
@@ -332,6 +349,7 @@
     { id: 'l_cardi', kind: 'cardigan', name: 'Long open cardigan', material: 'cotton', warmth: 3, colors: ['beige', 'grey', 'maroon', 'olive', 'lavender'] },
     { id: 'l_blazer', kind: 'blazer', name: 'Relaxed blazer, worn open', material: 'cotton', warmth: 2, colors: ['beige', 'navy', 'grey', 'black', 'brown'] },
     { id: 'l_ethnic', kind: 'ethnic_jacket', name: 'Long ethnic jacket', material: 'cotton', warmth: 1, colors: ['maroon', 'navy', 'green', 'terracotta', 'gold'] },
+    { id: 'l_shawl', kind: 'shawl', name: 'Soft wool shawl', material: 'wool', warmth: 3, colors: ['cream', 'grey', 'maroon', 'navy', 'beige'] },
     { id: 'l_nehru', kind: 'nehru_jacket', name: 'Nehru jacket', material: 'cotton', warmth: 2, colors: ['navy', 'maroon', 'olive', 'beige', 'black'] }
   ];
   const QUIET = /^(white|cream|ivory|beige|black|grey|light_grey|dark_grey|charcoal|navy|brown|tan|khaki|blue|denim|dark_blue|denim_blue)$/;
@@ -341,7 +359,7 @@
 
   function baseOf(look) {
     const full = look.fullOutfit, top = look.top;
-    if (full) return COMPLETE_SETS.has(full.subCategory) ? '' : (/kurta|kurti/.test(full.subCategory) ? 'kurta' : (/dress|jumpsuit/.test(full.subCategory) ? 'dress' : ''));
+    if (full) return COMPLETE_SETS.has(full.subCategory) ? (full.subCategory === 'sherwani' ? '' : 'set') : (/kurta|kurti/.test(full.subCategory) ? 'kurta' : (/dress|jumpsuit/.test(full.subCategory) ? 'dress' : ''));
     if (!top) return '';
     if (isTunic(top)) return 'kurta';
     if (/^(t-shirt|tshirt|crop_top|tank|sleeveless_top)$/.test(top.subCategory) || /t-shirt|tank|crop|sleeveless/i.test(top.name)) return 'tee';
@@ -369,8 +387,8 @@
   function layerCandidates(look, state, ownLeft, hasOwned) {
     const base = baseOf(look), rule = ruleOf(look.activityKey), group = planOf(look.activityKey).group, who = state.who === 'men' || (state.who === 'neutral' && state.modelChoice === 'men') ? 'men' : 'women';
     const p = look.profile, t = p.maxC;
-    if (!base || look.sameAs || p.needsRainJacket || ['swimming', 'snow', 'hiking', 'sports'].includes(look.activityKey)) return [];
-    if (['snow_or_cold', 'cool'].includes(p.band)) return []; // a coat is on already
+    if (!base || look.sameAs || (p.needsRainJacket && base !== 'set') || ['swimming', 'snow', 'hiking', 'sports'].includes(look.activityKey)) return [];
+    if (['snow_or_cold', 'cool'].includes(p.band) && base !== 'set') return []; // a coat is on already
     const place = rule === 'dinner' ? 'dinner' : (rule === 'work' ? 'work' : (rule === 'temple' ? 'temple' : (rule === 'wedding' ? 'festive' : (rule === 'party' ? 'party' : (group === 'beach' ? 'beach' : 'daytime')))));
     const ok = (kind, min, max) => {
       const k = LAYER_KINDS[kind];
@@ -385,7 +403,7 @@
       if ((k.who && k.who !== who) || !ok(l.kind, l.min, l.max)) return;
       l.colors.forEach((c, r) => ideas.push({ id: `${l.id}__${c}`, baseId: l.id, kind: l.kind, subCategory: l.kind, category: 'layer', name: l.name, material: l.material, warmth: l.warmth, color: c, colorRank: r, isUserOwned: false, isSuggestion: hasOwned || undefined, acts: [], styles: [] }));
     });
-    return ideas.filter(quietWith);
+    return ideas.filter(quietWith).filter(i => i.kind !== 'shawl' || base === 'set' || (look.fullOutfit && look.fullOutfit.dressy)); // a shawl belongs to dressy clothes
   }
   function rankLayers(list, look, state, used) {
     const loved = (state.colorsLove || []).map(c => String(c).toLowerCase());
@@ -405,6 +423,59 @@
     const base = look.fullOutfit || look.top, k = LAYER_KINDS[look.layer.kind];
     return k ? k.how(String(base.name).toLowerCase().replace(/^(soft|breathable|light|fitted|crisp) (cotton |linen )?/, '').replace('t-shirt', 'T-shirt').replace(/ (with trousers|pajama)$/, '')) : '';
   }
+  // The last look in the mirror: closed shoes with warm clothes, tights under a skirt, and one colour that comes back twice
+  const BARE_LEGS = (look) => Boolean((look.fullOutfit && look.fullOutfit.subCategory === 'dress') || (look.bottom && look.bottom.subCategory === 'skirt'));
+  function finishLook(look, state, hasOwned, keepShoes) {
+    const p = look.profile, full = look.fullOutfit, set = full && COMPLETE_SETS.has(full.subCategory), who = state.who === 'men' || (state.who === 'neutral' && state.modelChoice === 'men') ? 'men' : 'women';
+    const group = planOf(look.activityKey).group, tips = [], over = look.outerwear || look.layer, avoid = (c) => colorIn(c, state.colorsAvoid);
+    look.accessories = (look.accessories || []).filter(a => !/^x_/.test(a.id));
+    look.finishTip = '';
+    if (['active', 'beach'].includes(group) || (!full && !look.top)) { look.accessory = look.accessories[0] || null; return look; }
+    const add = (id, name, subCategory, color) => look.accessories.push({ id, name, subCategory, color, category: 'accessory', material: 'cotton', warmth: 2, isUserOwned: false, isSuggestion: hasOwned || undefined, acts: [], styles: [] });
+    // 1. Open shoes do not go with a blazer, a cardigan or cool air
+    const shoe = look.footwear, open = shoe && ['heels', 'sandals'].includes(shoe.subCategory), indian = isIndianLook(look);
+    const warmTop = /sweater|hoodie|cardigan/.test((look.top || {}).subCategory || '') || (over && ['blazer', 'cardigan', 'coat', 'jacket', 'denim_jacket'].includes(over.subCategory));
+    const sporty = shoe && over && over.subCategory === 'blazer' && ['sneakers', 'shoes'].includes(shoe.subCategory) && ['work', 'dressy', 'party', 'festive'].includes(group);
+    if (shoe && !shoe.isUserOwned && !keepShoes && !indian && (sporty || (open && (p.maxC <= 19 || (warmTop && p.maxC <= 24))))) {
+      const closed = buildIdeaCatalogForUser(state).filter(i => i.category === 'footwear' && !i.rainProof && ['loafers', 'boots'].includes(i.subCategory) && !getDisqualificationReason(i, p, {}))
+        .sort((a, b) => scoreItemSuitability(b, p, look.activityKey, state) - scoreItemSuitability(a, p, look.activityKey, state))[0];
+      if (closed) look.footwear = Object.assign({}, closed, { isSuggestion: hasOwned || undefined });
+    }
+    // 2. Warm legs under a skirt or dress
+    const closedNow = look.footwear && !['heels', 'sandals'].includes(look.footwear.subCategory);
+    if (who === 'women' && BARE_LEGS(look) && closedNow && p.maxC <= 17) {
+      add('x_tights', p.maxC <= 8 ? 'Warm thick tights' : 'Tights', 'tights', avoid('black') ? 'grey' : 'black');
+      tips.push('Tights keep your legs warm.');
+    }
+    // 3. A shirt under the sweater, so its collar, cuffs and hem show
+    const neat = ['elegant', 'classic', 'minimal', 'work', 'formal', 'preppy', 'cute'].some(s => styleKeys(state).includes(s));
+    if (wantsLayers(state) && look.top && !look.top.isUserOwned && look.top.subCategory === 'sweater' && !/roll-neck|cardigan/i.test(look.top.name) && neat && p.maxC <= 17) {
+      const c = ['white', 'sky_blue', 'cream'].find(x => !avoid(x) && x !== look.top.color);
+      if (c) { add('x_undershirt', `${c === 'sky_blue' ? 'Light blue' : upper(c)} cotton shirt, worn underneath`, 'undershirt', c); tips.push('The shirt collar and cuffs show from under the sweater.'); }
+    }
+    // 4. A beret instead of the knitted cap when it is cool but not freezing
+    const hairUp = /pony|bun|tied|braid/.test(String(state.hairStyle || '')), covered = /hijab|turban|cap|hat|beanie/.test(String(state.extras || ''));
+    if (who === 'women' && !hasOwned && !covered && !hairUp && !indian && p.maxC <= 14 && p.minC >= 0 && !p.rainLikely && !p.snowLikely && ['daytime', 'photo'].includes(group) && ['elegant', 'classic', 'vintage', 'cute', 'feminine', 'trendy', 'preppy'].some(s => (state.styles || []).includes(s))) {
+      look.accessories = look.accessories.filter(a => a.subCategory !== 'beanie');
+      add('x_beret', 'Wool beret', 'beret', 'black');
+    }
+    // 5. One colour comes back in a second place
+    const base = full || look.top, topC = look.outerwear ? look.outerwear.color : base.color;
+    const again = [look.outerwear ? base.color : null, look.bottom && look.bottom.color, look.footwear && look.footwear.color].find(c => c && c !== topC && !avoid(c) && !['white'].includes(c));
+    const near = look.accessories.filter(a => !a.isUserOwned && ['scarf', 'beanie', 'beret'].includes(a.subCategory));
+    if (again && near.length) {
+      near.forEach(a => { a.color = again; });
+      const same = again === base.color && look.outerwear ? (full ? full.subCategory : 'top') : (look.bottom && look.bottom.color === again ? look.bottom.subCategory : 'shoes');
+      const names = near.map(a => a.subCategory === 'beanie' ? 'cap' : a.subCategory);
+      tips.push(`The ${names.join(' and ')} ${names.length > 1 ? 'repeat' : 'repeats'} the colour of the ${same}.`);
+    }
+    const bag = look.accessories.find(a => a.subCategory === 'bag' && !a.isUserOwned);
+    if (bag && !indian && look.footwear && ['black', 'brown', 'beige', 'tan', 'navy', 'grey'].includes(look.footwear.color) && bag.color !== look.footwear.color) bag.color = look.footwear.color; // bag and shoes speak to each other
+    look.accessory = look.accessories[0] || null;
+    look.finishTip = tips.slice(0, 2).join(' ');
+    return look;
+  }
+
   // After all days are planned: shirts and jackets that are not worn on their own become layers
   function addLayers(days, state, ownedItems, hasOwned) {
     const looks = days.flatMap(d => d.looks), used = new Map();
@@ -446,6 +517,7 @@
     const ranked = rankLayers(fresh, look, state, new Map());
     look.layer = ranked.find(i => i.isUserOwned) || ranked.find(i => !look.layer || i.kind !== look.layer.kind) || ranked[0];
     look.layerTip = layerWords(look);
+    finishLook(look, state, plan.hasOwnedClothes, look.ownShoeChoice); matchJewellery(look, state);
     plan.packingList = buildPackingList(plan.days, state, own, plan.autoWash);
     plan.leaveAtHome = buildLeaveAtHomeList(own, plan.days);
     return plan;
@@ -474,7 +546,7 @@
     else if (maxC <= 29) band = 'warm';
     else band = 'hot';
 
-    return { maxC, minC, rainLikely, rainLevel, needsRainJacket, warmRain: rainLikely && !needsRainJacket, snowLikely, band, part: part || null };
+    return { country: f.country || '', maxC, minC, rainLikely, rainLevel, needsRainJacket, warmRain: rainLikely && !needsRainJacket, snowLikely, band, part: part || null };
   }
 
   // Colours are compared by how they look, so avoiding "emerald" also avoids a green just like it
@@ -485,6 +557,30 @@
     return window.ColorKit ? window.ColorKit.matches(c, null, list) : false;
   }
   function isItemColorAvoided(item, avoidedColors) { return colorIn(item.color, avoidedColors); }
+
+  // Ideas must suit the plan, not only the weather: no blazer on a hike, no jeans at the gym, no T-shirt at a wedding
+  function wrongForPlan(i, actKey) {
+    if (i.isUserOwned) return false;
+    const rule = ruleOf(actKey), group = planOf(actKey).group, s = i.subCategory, n = i.name.toLowerCase(), c = i.category;
+    if (i.only && i.only !== group) return true;
+    if (s === 'blazer') return !(i.acts || []).includes(rule);
+    if (s === 'trench') return ['active', 'beach'].includes(group);
+    if (actKey === 'sports') return (c === 'top' && !/t-shirt|tank|hoodie/.test(s)) || (c === 'bottom' && !/legging|track|shorts/.test(s)) || c === 'full' || (c === 'footwear' && !i.rainProof && s !== 'sneakers');
+    if (group === 'active') return /heel|loafer|sandal|skirt|palazzo|blouse|off_shoulder|blazer/.test(s) || (s === 'boots' && !i.rainProof) || c === 'full' || /linen trousers|tailored|suit/.test(n);
+    if (group === 'beach') return /heel|boots|loafer|jeans|legging/.test(s) && !i.rainProof;
+    const bare = /tank|crop|off_shoulder|shorts/.test(s);
+    if (rule === 'work') return bare || /hoodie|sandals/.test(s) || /cargo|baggy|sleeveless/.test(n);
+    if (rule === 'wedding') return bare || /jeans|hoodie|t-shirt|sneakers|legging|track|waterproof_jacket/.test(s) || s === 'jacket' || s === 'shoes' || /cargo|baggy|corduroy|fleece|thermal|long-sleeve top|cotton midi|short sleeveless/.test(n);
+    if (['dinner', 'party', 'date'].includes(rule) || actKey === 'date') return /shorts|hoodie|track|legging/.test(s) || /cargo|fleece/.test(n) || (i.id[0] === 'm' && s === 'tank') || (rule !== 'party' && /baggy/.test(n));
+    return false;
+  }
+  // Keeps the strict list as long as something in it can be worn
+  function fittingIdeas(pool, actKey, can) {
+    return ['top', 'bottom', 'full', 'outerwear', 'footwear', 'accessory'].flatMap(c => {
+      const all = pool.filter(i => i.category === c), good = all.filter(i => !wrongForPlan(i, actKey));
+      return c === 'full' || good.some(can) || !all.some(can) ? good : all;
+    });
+  }
 
   function getDisqualificationReason(item, profile, options = {}) {
     const name = String(item.name || '').toLowerCase();
@@ -503,13 +599,18 @@
     const isHeavyCoat = type === 'coat' || name.includes('overcoat') || name.includes('parka') || (item.category === 'outerwear' && item.warmth >= 5);
     const isThickWarm = type === 'sweater' || type === 'hoodie' || isHeavyCoat || item.warmth >= 4;
 
+    // An idea has to fit the place as well as the weather. Their own clothes are always theirs to wear.
+    const st = window.PlannerState || {};
+    if (!item.isUserOwned && INDIAN_WEAR.test(type) && isAbroad(profile, st) && !lovesTradition(st)) return 'Not what people usually wear there';
+    if (!item.isUserOwned && options.rule === 'wedding' && item.category === 'full' && !INDIAN_WEAR.test(type) && ['white', 'cream', 'beige'].includes(col)) return 'White is for the bride';
+
     // 1. Rain Likely — strict "Never" checks
     if (profile.rainLikely) {
       if (isSuede) return 'Suede gets damaged in rain';
       if (isWhiteSneaker) return 'White sneakers get stained in rain';
       if (isSandals && !profile.warmRain) return 'Sandals are unsuitable for rain';
       if (name.includes('heel') && profile.rainLevel !== 'light') return 'Heels are unsafe on wet streets';
-      if ((type === 'saree' || type === 'lehenga') && profile.rainLevel !== 'light') return 'It is hard to keep clean and dry in the rain';
+      if (['saree', 'lehenga', 'sherwani'].includes(type) && profile.rainLevel !== 'light') return 'It is hard to keep clean and dry in the rain';
       if (mat.includes('silk') || name.includes('silk')) return 'Silk spots in rain';
       if (isLinen && !profile.warmRain) return 'Linen soaks quickly and stays damp in rain';
       if (options.asOnlyOuter && isBlazer) return 'A blazer alone is not enough in rain';
@@ -539,7 +640,7 @@
     }
 
     // Idea catalog temperature envelope guard
-    if (!item.isUserOwned && item.minTemp != null && profile.maxC < item.minTemp) {
+    if (!item.isUserOwned && item.minTemp != null && profile.maxC < item.minTemp && !(options.act === 'sports' && type === 'sneakers' && !profile.snowLikely)) { // a gym is warm inside
       return 'Too light for this temperature';
     }
     if (!item.isUserOwned && item.maxTemp != null && profile.maxC > item.maxTemp) {
@@ -615,11 +716,10 @@
     const rule = ruleOf(actKey);
     if (acts.includes(rule) || acts.includes(actKey)) score += 25;
     if (item.southAsian || (item.subCategory === 'kurta' && !item.isUserOwned)) {
-      const home = /india|nepal|sri lanka|bangladesh|pakistan|bhutan|maldives/i.test(`${(state.selectedPlace && state.selectedPlace.country) || ''} ${state.destination || ''}`);
-      const loves = (state.styles || []).some(s => ['traditional', 'fusion'].includes(s));
+      const home = !isAbroad(dayProfile, state), loves = lovesTradition(state);
       if (rule === 'wedding' && COMPLETE_SETS.has(item.subCategory) && (home || loves)) score += 40; // the dressiest thing belongs at the wedding
       else if (home && ['temple', 'wedding'].includes(rule)) score += 14;
-      else if (!home && !(state.styles || []).some(s => ['traditional', 'fusion'].includes(s))) score -= 30;
+      else if (!home && !loves) score -= 30;
     }
     if (dayProfile.maxC >= 28 && !item.isUserOwned && ['top', 'bottom', 'full'].includes(item.category)) {
       if (['black', 'navy', 'maroon', 'brown'].includes(item.color)) score -= rule === 'party' || rule === 'concert' ? 0 : 9; // dark cloth soaks up the sun
@@ -912,6 +1012,12 @@
     }
 
     if (wantsLayers(state)) addLayers(days, state, ownedItems, hasOwnedClothes);
+    days.forEach(d => d.looks.forEach((l, i) => {
+      l.accessories = (l.accessories || []).map(a => Object.assign({}, a)); // shared outfits get their own copy
+      finishLook(l, state, hasOwnedClothes);
+      matchJewellery(l, state);
+      l.reason = buildTrueDayReason(l, l.profile, ruleOf(l.activityKey) === 'temple', state, d.looks.slice(0, i));
+    }));
 
     const shortfallMessages = [];
     if (shortTopsCount > 0) {
@@ -945,8 +1051,10 @@
     const who = state.who === 'men' || (state.who === 'neutral' && state.modelChoice === 'men') ? 'men' : 'women';
     const eligible = (item, extraOpts = {}) => {
       if (!matchesGenderRule(item, state.who === 'neutral' ? 'neutral' : who)) return false;
-      return !getDisqualificationReason(item, profile, Object.assign({ templeModesty: opts.templeModesty, rule: ruleOf(actKey) }, extraOpts));
+      return !getDisqualificationReason(item, profile, Object.assign({ templeModesty: opts.templeModesty, rule: ruleOf(actKey), act: actKey }, extraOpts));
     };
+    pool = fittingIdeas(pool, actKey, eligible);
+    const ideasFor = () => fittingIdeas(buildIdeaCatalogForUser(state), actKey, eligible);
 
     let avoidedColorUsed = [];
 
@@ -971,7 +1079,7 @@
     }
 
     if (!chosenOuter && opts.hasOwnedClothes && (profile.needsRainJacket || profile.band === 'snow_or_cold')) {
-      const coat = buildIdeaCatalogForUser(state).filter(i => i.category === 'outerwear' && eligible(i) && (profile.needsRainJacket ? i.rainProof : i.warmth >= 4))[0];
+      const coat = ideasFor().filter(i => i.category === 'outerwear' && eligible(i) && (profile.needsRainJacket ? i.rainProof : i.warmth >= 4))[0];
       if (coat) chosenOuter = Object.assign({}, coat, { isSuggestion: true });
     }
 
@@ -982,15 +1090,16 @@
       .sort((a, b) => scoreItemSuitability(b, profile, actKey, state) - scoreItemSuitability(a, profile, actKey, state));
     let chosenShoe = null;
     if (profile.needsRainJacket) {
-      chosenShoe = validShoes.find(s => s.rainProof || s.subCategory === 'waterproof_shoes' || s.subCategory === 'boots') || validShoes[0] || null;
+      chosenShoe = validShoes.find(s => s.rainProof || s.subCategory === 'waterproof_shoes' || (s.subCategory === 'boots' && (s.isUserOwned || (profile.rainLevel !== 'heavy' && !profile.snowLikely && (profile.rainLevel === 'light' || ['dressy', 'party', 'festive', 'photo'].includes(planOf(actKey).group)))))) || validShoes[0] || null;
     } else if (profile.band === 'snow_or_cold') {
-      chosenShoe = validShoes.find(s => s.subCategory === 'boots' || s.subCategory === 'waterproof_shoes') || validShoes[0] || null;
+      chosenShoe = (profile.snowLikely && validShoes.find(s => s.rainProof || s.subCategory === 'waterproof_shoes')) || validShoes.find(s => s.subCategory === 'boots' || s.subCategory === 'waterproof_shoes') || validShoes[0] || null;
     } else {
       chosenShoe = validShoes[0] || null;
     }
+    if (actKey === 'sports' && !profile.snowLikely) chosenShoe = validShoes.find(s => s.subCategory === 'sneakers') || chosenShoe;
     // No shoes of their own yet: show which kind would go, clearly marked as an idea
     if (!chosenShoe && opts.hasOwnedClothes) {
-      chosenShoe = buildIdeaCatalogForUser(state).filter(i => i.category === 'footwear' && eligible(i))
+      chosenShoe = ideasFor().filter(i => i.category === 'footwear' && eligible(i))
         .sort((a, b) => scoreItemSuitability(b, profile, actKey, state) - scoreItemSuitability(a, profile, actKey, state))[0] || null;
       if (chosenShoe) chosenShoe = Object.assign({}, chosenShoe, { isSuggestion: true });
     }
@@ -1062,7 +1171,7 @@
       fullPool.push(...pool.filter(i => i.category === 'full' && unusedFilter(i) && eligible(i)).sort(byRank()));
     }
     if (fullPool[0] && COMPLETE_SETS.has(fullPool[0].subCategory) && onlySets && chosenShoe && !chosenShoe.isUserOwned) {
-      const flat = buildIdeaCatalogForUser(state).filter(i => i.category === 'footwear' && eligible(i) && ['sandals', 'heels', 'loafers'].includes(i.subCategory))[0];
+      const flat = ideasFor().filter(i => i.category === 'footwear' && eligible(i) && ['sandals', 'heels', 'loafers'].includes(i.subCategory))[0];
       if (flat) chosenShoe = Object.assign({}, flat, { isSuggestion: true });
     }
 
@@ -1102,13 +1211,26 @@
     }
 
     if (opts.hasOwnedClothes && !chosenFull && (!chosenTop || !chosenBottom)) {
-      const ideas = buildIdeaCatalogForUser(state).filter(i => eligible(i) && !usedWearables.has(i.id));
+      const ideas = ideasFor().filter(i => eligible(i) && !usedWearables.has(i.id));
       const idea = (category, partner) => {
         const hit = ideas.filter(i => i.category === category && !isTunic(i)).sort(byRank(partner))[0];
         return hit ? Object.assign({}, hit, { isSuggestion: true }) : null;
       };
       if (!chosenTop) chosenTop = idea('top');
       if (!chosenBottom) chosenBottom = idea('bottom', chosenTop);
+    }
+
+    // A blazer, rain jacket or denim never goes over a lehenga, saree or sherwani. A shawl does that job.
+    const wholeSet = chosenFull && COMPLETE_SETS.has(chosenFull.subCategory);
+    if (wholeSet || (isTunic(chosenFull) && profile.band === 'mild' && !profile.needsRainJacket && chosenOuter && !chosenOuter.isUserOwned)) chosenOuter = null;
+    if (wholeSet && chosenShoe && !chosenShoe.isUserOwned && !['heels', 'sandals', 'loafers'].includes(chosenShoe.subCategory)) {
+      const fine = buildIdeaCatalogForUser(state).find(i => i.subCategory === (who === 'men' ? 'loafers' : 'heels'));
+      if (fine) chosenShoe = Object.assign({}, fine, { isSuggestion: opts.hasOwnedClothes || undefined });
+    }
+    // A suit is a jacket and trousers of one cloth
+    const suit = who === 'men' && !chosenFull && chosenBottom && !chosenBottom.isUserOwned && chosenBottom.dressy && profile.maxC <= 27 && !profile.needsRainJacket && profile.band !== 'snow_or_cold';
+    if (suit && ((chosenOuter && chosenOuter.subCategory === 'blazer' && !chosenOuter.isUserOwned) || (!chosenOuter && rule === 'wedding'))) {
+      chosenOuter = Object.assign({}, MEN_IDEA_ITEMS.find(i => i.id === 'm_out_blazer'), { name: 'Suit jacket', color: chosenBottom.color, isUserOwned: false, isSuggestion: opts.hasOwnedClothes || undefined });
     }
 
     // Flag if avoided color had to be used (user owns item in avoided color and nothing else worked)
@@ -1121,7 +1243,9 @@
     // Missing essential weather warnings when user added their own clothes
     let missingWeatherWarning = '';
     if (opts.hasOwnedClothes) {
-      if (profile.needsRainJacket && (!chosenOuter || chosenOuter.isSuggestion)) {
+      if (wholeSet) {
+        missingWeatherWarning = '';
+      } else if (profile.needsRainJacket && (!chosenOuter || chosenOuter.isSuggestion)) {
         missingWeatherWarning = "It will rain. You don't have a waterproof jacket.";
       } else if (profile.band === 'snow_or_cold' && (!chosenOuter || chosenOuter.isSuggestion)) {
         missingWeatherWarning = "Cold weather expected. You don't have a warm coat or jacket.";
@@ -1220,6 +1344,9 @@
       const same = day.looks.find(l => l !== look && l.lookIndex < look.lookIndex && !l.sameAs && wearIds(l) === wearIds(look));
       look.sameAs = same ? same.activityLabel : '';
       look.proportionTip = look.top && look.bottom ? getGentleProportionTip(state) : '';
+      if (look.fullOutfit && COMPLETE_SETS.has(look.fullOutfit.subCategory)) look.outerwear = null;
+      if (slot === 'footwear') look.ownShoeChoice = true;
+      finishLook(look, state, plan.hasOwnedClothes, look.ownShoeChoice);
       matchJewellery(look, state);
       look.reason = buildTrueDayReason(look, look.profile, templeModesty, state, day.looks.slice(0, lookIndex));
       plan.packingList = buildPackingList(plan.days, state, ownedItems, plan.autoWash);
@@ -1234,7 +1361,7 @@
 
     const find = () => pool.filter(i => i.category === category && !usedElsewhere.has(i.id) && !(current && i.id === current.id) &&
       matchesGenderRule(i, state.who === 'neutral' ? 'neutral' : who) && !isItemColorAvoided(i, state.colorsAvoid) &&
-      setSuits(i, rule) && !(slot === 'bottom' && isTunic(look.top) && !KURTA_BOTTOMS.has(i.subCategory)) && !(slot === 'bottom' && !isTunic(look.top) && i.subCategory === 'salwar') &&
+      !wrongForPlan(i, look.activityKey) && setSuits(i, rule) && !(slot === 'bottom' && isTunic(look.top) && !KURTA_BOTTOMS.has(i.subCategory)) && !(slot === 'bottom' && !isTunic(look.top) && i.subCategory === 'salwar') &&
       !(slot === 'top' && i.subCategory === 'saree_blouse') &&
       !getDisqualificationReason(i, look.profile, { templeModesty, rule }));
     let candidates = find(), fromIdeas = false;
@@ -1316,6 +1443,7 @@
       parts.push(`Same top as ${before.activityLabel.toLowerCase()}, new look with the ${dayOutfit.bottom.name.toLowerCase()}.`);
     }
 
+    if (dayOutfit.finishTip) parts.push(dayOutfit.finishTip);
     if (dayOutfit.jewellery) parts.push(dayOutfit.jewellery.text);
 
     return parts.join(' ');

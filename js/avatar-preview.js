@@ -11,7 +11,7 @@
 
   const W = 810, H = 1080, K = 1.5;                 // working picture
   const CROP = { x: 165, y: 40, w: 480, h: 1030 };  // part shown on the page
-  const ASSET_VER = '87';
+  const ASSET_VER = '88';
   const CX = 269.5 * K;
 
   const SKIN_SHADES = [
@@ -42,9 +42,9 @@
 
   const SAMPLE_OUTFITS_BY_ROLE = {
     woman: [
-      { id: 'w_knit', label: 'Cardigan and skirt', topSlot: 'cardigan', topColor: 'maroon', botSlot: 'skirt', botColor: 'black', shoeSlot: 'heels', shoeColor: 'black' },
+      { id: 'w_knit', label: 'Cardigan and skirt', topSlot: 'cardigan', topColor: 'maroon', botSlot: 'skirt', botColor: 'black', hose: 'black', shoeSlot: 'loafers', shoeColor: 'black' },
       { id: 'w_dress', label: 'Midi dress', adorn: { earrings: { kind: 'drop' }, necklace: { kind: 'fine' }, watch: 'brown' }, fullSlot: 'dress', fullColor: [122, 138, 104], shoeSlot: 'heels' },
-      { id: 'w_blazer', label: 'Blazer and trousers', outerSlot: 'blazer', outerColor: 'charcoal', topSlot: 'shirt', topColor: 'white', botSlot: 'trousers', botColor: 'charcoal', shoeSlot: 'heels', shoeColor: 'black' },
+      { id: 'w_blazer', label: 'Blazer and trousers', outerSlot: 'blazer', outerColor: 'charcoal', topSlot: 'shirt', topColor: 'white', botSlot: 'trousers', botColor: 'charcoal', hose: 'black', shoeSlot: 'loafers', shoeColor: 'black' },
       { id: 'w_lehenga', label: 'Lehenga', adorn: { earrings: { kind: 'jhumka' }, necklace: { kind: 'festive' }, bangles: true }, fullSlot: 'lehenga', fullColor: 'maroon', fullColor2: 'gold' },
       { id: 'w_saree', label: 'Saree', adorn: { earrings: { kind: 'jhumka' }, necklace: { kind: 'festive' }, bangles: true }, fullSlot: 'saree', fullColor: 'terracotta', shoeSlot: 'sandals' },
       { id: 'w_coat', label: 'Winter coat', adorn: { gloves: 'black' }, outerSlot: 'coat', outerColor: 'camel', topSlot: 'sweater', topColor: 'cream', botSlot: 'trousers', botColor: 'brown', shoeSlot: 'boots' }
@@ -351,6 +351,57 @@
     }
   }
 
+  // The soft shadow a garment throws on whatever lies under it. Never on the empty background.
+  function shade(dest, layer, strength, size = 7, drop = 5) {
+    if (!layer) return;
+    const y0 = Math.max(0, layer.y0 - size * 2), y1 = Math.min(H - 1, layer.y1 + size * 2 + drop), n = y1 - y0 + 1;
+    let a = new Float32Array(n * W), b = new Float32Array(n * W);
+    for (let y = y0; y <= y1; y++) { const from = y - drop; if (from >= layer.y0 && from <= layer.y1) for (let x = 0; x < W; x++) a[(y - y0) * W + x] = layer.data[(from * W + x) * 4 + 3] / 255; }
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < n; y++) { let sum = 0; for (let x = -size; x < W; x++) { if (x + size < W) sum += a[y * W + x + size]; if (x - size - 1 >= 0) sum -= a[y * W + x - size - 1]; if (x >= 0) b[y * W + x] = sum / (size * 2 + 1); } }
+      for (let x = 0; x < W; x++) { let sum = 0; for (let y = -size; y < n; y++) { if (y + size < n) sum += b[(y + size) * W + x]; if (y - size - 1 >= 0) sum -= b[(y - size - 1) * W + x]; if (y >= 0) a[y * W + x] = sum / (size * 2 + 1); } }
+    }
+    for (let i = 0; i < a.length; i++) { const p = (i + y0 * W) * 4; if (a[i] > 0.01 && dest[p + 3] > 8) { const k = 1 - strength * a[i]; dest[p] *= k; dest[p + 1] *= k; dest[p + 2] *= k; } }
+  }
+  // The same cloth on the other side of the body
+  function mirrored(layer, mid) {
+    if (!layer) return null;
+    const s = layer.data, d = new Uint8ClampedArray(s.length), two = Math.round(mid * 2);
+    for (let y = layer.y0; y <= layer.y1; y++) for (let x = 0; x < W; x++) { const q = two - x; if (q < 0 || q >= W) continue; const a = (y * W + x) * 4, b = (y * W + q) * 4; d[a] = s[b]; d[a + 1] = s[b + 1]; d[a + 2] = s[b + 2]; d[a + 3] = s[b + 3]; }
+    return Object.assign({}, layer, { data: d });
+  }
+  // A coat or blazer stands a little away from the body
+  function roomier(layer, mid, by) {
+    if (!layer) return null;
+    const s = layer.data, d = new Uint8ClampedArray(s.length);
+    for (let y = layer.y0; y <= layer.y1; y++) for (let x = 0; x < W; x++) {
+      const q = mid + (x - mid) / by, q0 = Math.floor(q), f = q - q0;
+      if (q0 < 0 || q0 + 1 >= W) continue;
+      const o = (y * W + x) * 4, a = (y * W + q0) * 4, b = a + 4, wa = s[a + 3] * (1 - f), wb = s[b + 3] * f, w = wa + wb;
+      if (w < 1) continue;
+      for (let c = 0; c < 3; c++) d[o + c] = (s[a + c] * wa + s[b + c] * wb) / w;
+      d[o + 3] = w;
+    }
+    return Object.assign({}, layer, { data: d });
+  }
+
+  // A soft wool beret, pulled to one side
+  function drawBeret(g, at, mid, top, c, back) {
+    const [cx, cy] = at(mid, top + 18), k = back ? -1 : 1, css = (m, a = 1) => `rgba(${c.map(v => Math.max(0, Math.min(255, v * m + (m > 1 ? 10 : 0))) | 0).join(',')},${a})`;
+    g.save(); g.translate(cx, cy); g.scale(k, 1); g.rotate(-0.1);
+    const body = new Path2D('M-46 15 C-70 12 -76 -8 -52 -20 C-28 -32 22 -31 42 -16 C54 -7 52 9 44 14 C20 4 -20 4 -46 15 Z');
+    g.fillStyle = 'rgba(20,14,10,0.34)'; g.filter = 'blur(3px)'; g.translate(0, 4); g.fill(body); g.translate(0, -4); g.filter = 'none';
+    const f = g.createRadialGradient(-14, -20, 4, -8, -4, 66);
+    f.addColorStop(0, css(1.24)); f.addColorStop(0.5, css(1)); f.addColorStop(1, css(0.56)); g.fillStyle = f; g.fill(body);
+    g.save(); g.clip(body); // felt: faint short hairs, and one soft fold
+    for (let i = 0; i < 620; i++) { const a = (i * 137.5) % 360, q = Math.sqrt(i / 620) * 72, x = Math.cos(a) * q - 10, y = Math.sin(a) * q * 0.46 - 6; g.fillStyle = i % 2 ? css(1.35, 0.13) : css(0.5, 0.13); g.fillRect(x, y, 1.6, 0.7); }
+    g.strokeStyle = css(0.5, 0.4); g.lineWidth = 3; g.filter = 'blur(1.6px)'; g.beginPath(); g.moveTo(-62, 2); g.quadraticCurveTo(-30, -12, 12, -4); g.stroke(); g.filter = 'none';
+    g.restore();
+    g.strokeStyle = css(0.5); g.lineWidth = 3.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-46, 15); g.bezierCurveTo(-20, 4, 20, 4, 44, 14); g.stroke();
+    g.strokeStyle = css(0.8); g.lineWidth = 2.6; g.beginPath(); g.moveTo(-8, -28); g.lineTo(-7, -34); g.stroke();
+    g.restore();
+  }
+
   /* ---------- Body shape ---------- */
   const bell = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) * ((x - m) / s));
   // How much each body size changes the figure. M is the photographed person.
@@ -450,6 +501,15 @@
     return Object.assign({}, layer, { data: o, tint: null });
   }
 
+  // A shirt under a sweater: only its collar and hem peep out
+  function hemOf(shirt, top, mid) {
+    let end = top.y1; // the body of the sweater, its sleeves hang lower
+    const cloth = (y) => { let n = 0; for (let x = Math.round(mid) - 50; x <= mid + 50; x++) if (top.data[(y * W + x) * 4 + 3] > 200) n++; return n > 50; };
+    while (end > top.y0 && !cloth(end)) end--;
+    const y1 = end + 11;
+    const on = (x) => top.data[((end - 6) * W + x) * 4 + 3] > 200;
+    return trimmed(shirt, (x, y) => (y < shirt.y0 + 74 && Math.abs(x - mid) < 62) || (y > end - 40 && y < y1 - Math.abs(x - mid) * 0.03 && on(x) && Math.abs(x - mid) < 96) ? 1 : 0);
+  }
   // Copy of a layer that only shows where `show(x, y, alpha)` allows it
   function trimmed(layer, show) {
     if (!layer) return null;
@@ -691,7 +751,7 @@
     const skinOf = (s) => (s && M[`skin/${s}`] ? s : 'base');
     const inner = leh ? 'lehenga_top' : (full || top), setRgb = spec.setRgb || {};
     const drapeOn = (leh || spec.drapeColor) && has('lehenga_drape');
-    const [legs, feet, lShoe, lBot, lTop, lFull, lOuter, lBag, sOut, sIn, head, face, lHair, lBeard, lHat, lGlasses, lBlouse, lDrape, lBelly, lScarf, lHip, lVest] = await Promise.all([
+    let [legs, feet, lShoe, lBot, lTop, lFull, lOuter, lBag, sOut, sIn, head, face, lHair, lBeard, lHat, lGlasses, lBlouse, lDrape, lBelly, lScarf, lHip, lVest, lShawl, lShirt] = await Promise.all([
       loadLayer(role, '.', 'legs', null), fit(shoe && has(`${shoe}_feet`) ? `${shoe}_feet` : null, null),
       fit(shoe, shoe === 'sneakers' && (!spec.shoeColor || spec.shoeColor === 'white') ? null : rgbFor(spec.shoeColor)),
       fit(bot, realDenim ? null : botRgb), fit(top, topRgb), fit(full, leh ? setRgb.bottom || rgbFor(spec.fullColor) : rgbFor(spec.fullColor)), fit(outer, rgbFor(spec.outerColor)),
@@ -706,7 +766,9 @@
       top === 'crop' && M['skin/belly'] ? loadLayer(role, 'skin', 'belly', null) : null,
       extras.includes('scarf') && M['extras/scarf'] && wear !== 'hijab' ? loadLayer(role, 'extras', 'scarf', rgbFor(spec.scarfColor)) : null,
       role === 'woman' && bot && bot !== 'leggings' && has('leggings') ? fit('leggings', botRgb) : null, // the same cloth closes the hips and the high waist
-      fit(vest, rgbFor(spec.outerColor))
+      fit(vest, rgbFor(spec.outerColor)),
+      spec.shawlColor && has('lehenga_drape') ? fit('lehenga_drape', rgbFor(spec.shawlColor)) : null,
+      spec.underShirt && !full && /^sweater/.test(top || '') ? fit('shirt', rgbFor(spec.underShirt) || [240, 239, 236]) : null
     ]);
     const sets = spec.setPhotos || {};
     const [xBlouse, xSkirt, xSaree] = await Promise.all([leh ? garmentTexture(sets.top, 'top', true) : null, leh ? garmentTexture(sets.bottom || spec.fullPhoto, 'skirt', true) : null, full === 'saree' ? garmentTexture(sets.whole || spec.fullPhoto, 'full', true) : null]);
@@ -724,21 +786,24 @@
     const mid = (M._.arm[1][2] + M._.arm[1][1]) / 2, halfW = (M._.arm[2][2] - M._.arm[2][1]) / 2 + 4;
     const panel = (y0, y1) => [(mid - halfW) / K, (mid + halfW) / K, y0 / K, y1 / K];
 
+    if (lOuter) lOuter = roomier(lOuter, mid, 1.022);
     const figure = new Uint8ClampedArray(W * H * 4);
-    const tone = (l, isHead) => (l ? toneSkin(l, role, state, isHead) : null);
+    // Tights cover the whole leg, socks only the ankle that shows below the trousers
+    const hose = rgbFor(spec.hose), leg = (l) => (hose && l ? Object.assign({}, l, { tint: hose }) : tone(l)), legLook = hose ? { soft: 0.9, max: 1.7 } : {};
+    function tone(l, isHead) { return (l ? toneSkin(l, role, state, isHead) : null); }
     const lower = lFull || lBot;
     const hem = lower.y1, start = lower.y0;
     const footLine = feet ? feet.y0 + 3 : (lShoe ? lShoe.y0 + 8 : H);
     const short = legs && full === 'short_dress';
-    lay(figure, tone(trimmed(legs, (x, y) => ((short && y < legs.y0 + 16) || y > footLine + (feet ? 14 : 0) || (y < hem - 34 && y > start) ? 0 : 1))));
+    lay(figure, leg(trimmed(legs, (x, y) => ((short && y < legs.y0 + 16) || y > footLine + (feet ? 14 : 0) || (y < hem - 34 && y > start) ? 0 : 1))), legLook);
     if (short) { // a short hem: carry the skin up so no gap or line shows above the knees
       const up = 40, d = new Uint8ClampedArray(legs.data.length), n = legs.y0 + 15; // mirrored, so the skin meets without a line
       for (let r = 0; r <= up; r++) d.set(legs.data.subarray((n + r) * W * 4, (n + r + 1) * W * 4), (n - r) * W * 4);
-      lay(figure, tone(Object.assign({}, legs, { data: d, y0: n - up, y1: n })));
+      lay(figure, leg(Object.assign({}, legs, { data: d, y0: n - up, y1: n })), legLook);
     }
-    if (feet) lay(figure, tone(feet));
+    if (feet) lay(figure, leg(feet), legLook);
     const overTrousers = shoe === 'rainboots' && !full;
-    if (!overTrousers) lay(figure, lShoe);
+    if (!overTrousers) lay(figure, lShoe, { max: 1.55 });
     // Under a coat nothing may stick out past its sides, only below the hem
     let left = null, right = null;
     if (outer) {
@@ -746,7 +811,9 @@
       for (let y = lOuter.y0; y <= lOuter.y1; y++) for (let x = 0; x < W; x++) if (lOuter.data[(y * W + x) * 4 + 3] > 200) { if (x < left[y]) left[y] = x; right[y] = x; }
     }
     const inside = (x, y) => (y > lOuter.y1 - 8 || (y < lOuter.y0 + 30 && Math.abs(x - mid) < 60) || (x > left[y] + 2 && x < right[y] - 2) ? 1 : 0);
-    const under = (l) => (outer && l ? trimmed(l, inside) : l);
+    // A dress that ends with the coat stays hidden; a sliver of cloth below the hem only looks like a mistake
+    const cutAt = outer && lFull && ['dress', 'short_dress'].includes(full) && lFull.y1 < lOuter.y1 + 16 ? lOuter.y1 - 3 : H;
+    const under = (l) => (outer && l ? trimmed(l, l === lFull ? (x, y) => (y > cutAt ? 0 : inside(x, y)) : inside) : l);
     let worn = overTrousers ? trimmed(lBot, (x, y) => (y > M['fit/rainboots'][0] + 10 ? 0 : 1)) : lBot;
     if (lBelly) lay(figure, tone(lBelly));
     if (lHip) {
@@ -757,9 +824,10 @@
     }
     if (bot === 'leggings') worn = trimmed(worn, (x, y) => (y < lBot.y0 + 52 ? 0 : 1));
     lay(figure, under(worn), xBot ? { tex: xBot, box: panel(lBot.y0, isShorts ? lBot.y1 : 985) } : {});
-    if (overTrousers) lay(figure, lShoe);
+    if (overTrousers) lay(figure, lShoe, { max: 1.55 });
     if (outer && windowed) lay(figure, tone(trimmed(sIn, (x, y) => (y < 360 ? inside(x, y) : 0))));
     if (!outer) lay(figure, tone(sOut));
+    if (lShirt && (windowed || !outer)) lay(figure, under(hemOf(lShirt, lTop, mid)));
     if (windowed || !outer) lay(figure, under(lTop), xTop ? { tex: xTop, box: panel(lTop.y0, lTop.y1) } : {});
     if (!outer && ['kurta', 'kurti'].includes(top)) lay(figure, tone(trimmed(sOut, (x, y) => (y > 470 ? 1 : 0)))); // hands in front of a long kurta
     const cloth = xSkirt || xSaree;
@@ -772,8 +840,25 @@
       lay(figure, leh ? lDrape : trimmed(lDrape, (x, y) => (y < 262 || y > 640 || x <= CX + armGap(role, y) + 2 || x >= edge[y] ? 1 : 0)));
     }
     if (lFull && !outer) lay(figure, tone(sOut));
+    if (outer) shade(figure, lOuter, 0.42);
     if (outer) { lay(figure, lOuter, xOuter ? { tex: xOuter, box: panel(lOuter.y0, lOuter.y1) } : { max: spec.outerSlot === 'denim_jacket' ? 1.45 : 2.4 }); lay(figure, tone(windowed ? trimmed(sOut, (x, y) => (y > 400 ? 1 : 0)) : sOut)); }
     if (lVest) { lay(figure, lVest, xOuter ? { tex: xOuter, box: panel(lVest.y0, lVest.y1) } : {}); lay(figure, tone(trimmed(sOut, (x, y) => (y > 500 ? 1 : 0)))); }
+    // Trouser legs go on down in the opening of a long coat, in front of its dark lining
+    if (outer === 'coat_men' && lBot && !view.back) lay(figure, trimmed(lBot, (x, y) => {
+      const d = 23 - Math.abs(x - mid + 1); // the gap between the two front panels
+      return y < 590 || y > lOuter.y1 - 32 ? 0 : Math.max(0, Math.min(1, d / 1.5)) * Math.max(0, Math.min(1, (y - 590) / 6));
+    }), xBot ? { tex: xBot, box: panel(lBot.y0, 985) } : {});
+    // The sleeve worn underneath shows at the wrist
+    const cuff = outer && windowed && !full && /^(shirt|sweater|cardigan|blouse|hoodie)/.test(top || '') && ['coat', 'coat_men', 'blazer', 'waterproof_jacket'].includes(outer) ? (lShirt || lTop).tint || rgbFor(spec.topColor) : (lShirt && !outer ? lShirt.tint : null);
+    if (cuff) ['left', 'right'].forEach(side => {
+      const w = wristOf(sOut, role, side), long = lShirt && !outer ? 5 : 9;
+      if (w) lay(figure, Object.assign(trimmed(sOut, (x, y) => (Math.abs(x - mid) > 50 && (side === 'left') === (x < mid) ? Math.max(0, Math.min(1, (w.y + long - y) / 2)) * (y > w.y - 14 ? 1 : 0) : 0)), { tint: cuff }), { soft: 0.5, max: 1.3 });
+    });
+    if (lShawl) {
+      const over = mirrored(lShawl, mid), hand = (x, y) => (y > 470 ? 1 : 0);
+      if (!leh && full !== 'saree') { shade(figure, lShawl, 0.34); lay(figure, lShawl); } // on its own it covers both shoulders
+      shade(figure, over, 0.34); lay(figure, over); lay(figure, tone(trimmed(sOut, hand)));
+    }
     closeSeams(figure, mid, M._.arm[2][0] + (role === 'man' ? 32 : 0));
     const wantsExtra = (k) => extras.includes(k), adorn = spec.adorn || {};
     const gloves = adorn.gloves && (rgbFor(adorn.gloves) || [44, 44, 48]);
@@ -871,6 +956,7 @@
       const [sb, sa] = rowScale((y + 0.5) / H, state), half = armGap(role, y), off = x - CX;
       return [Math.abs(off) > half ? Math.sign(off) * (half * sb + (Math.abs(off) - half) * sa) : off * sb, y - 1022];
     };
+    if (spec.beret && !wear && role === 'woman') drawBeret(g, at, mid, lHair ? lHair.y0 : 94, rgbFor(spec.beret) || [120, 32, 40], view.back);
     const covered = ['hijab', 'beanie'].includes(wear), collar = ['blazer', 'coat', 'coat_men', 'waterproof_jacket', 'denim_jacket'].includes(outer) || ['shirt', 'shirt_loose', 'hoodie'].includes(top);
     const festive = leh || full === 'saree' || full === 'kurta_set', metal = festive || full === 'sherwani' || ['kurti', 'kurta'].includes(top) ? 'gold' : 'silver'; // gold with Indian clothes, silver with the rest
     const ears = adorn.earrings || (wantsExtra('earrings') ? { kind: festive ? 'jhumka' : 'drop' } : null);
@@ -911,6 +997,7 @@
     if (kind === 'outer') { // light layers, worn open
       const M = META[role], first = (...s) => s.find(k => M[`fit/${k}`]);
       if (/shirt.*worn open|open_shirt/.test(n)) return first('open_shirt', 'waterproof_jacket');
+      if (/suit jacket|tuxedo/.test(n)) return 'blazer';
       if (/cardigan/.test(n)) return first('open_cardigan', 'open_shirt', 'blazer');
       if (/ethnic/.test(n)) return first('ethnic_jacket', 'open_cardigan', 'blazer');
       if (/nehru|waistcoat/.test(n)) return first('nehru_jacket', 'blazer');
@@ -993,7 +1080,8 @@
       }
     }
     const over = day.outerwear || day.layer;
-    if (over) {
+    if (over && over.subCategory === 'shawl') spec.shawlColor = over.rgb || over.color;
+    else if (over) {
       spec.outerSlot = mapItemNameToSlot(over.name, role, 'outer', over.subCategory);
       spec.outerColor = over.rgb || col(over);
       spec.outerPhoto = over.photoUrl;
@@ -1003,6 +1091,9 @@
     (day.accessories || (day.accessory ? [day.accessory] : [])).forEach(it => {
       const an = `${it.name || ''} ${it.subCategory || ''}`.toLowerCase(), c = it.isUserOwned ? it.rgb || it.color : it.color;
       const adorn = spec.adorn = spec.adorn || {};
+      if (/tights/.test(an)) { spec.hose = c; return; }
+      if (/beret/.test(an)) { spec.beret = c; return; }
+      if (/undershirt/.test(an)) { spec.underShirt = c; return; }
       if (/necklace|chain|pendant|mangalsutra/.test(an)) { adorn.necklace = { kind: /festive|set|choker|heavy/.test(an) ? 'festive' : 'fine', color: it.color }; return; }
       if (/bangle|bracelet|kada/.test(an)) { adorn.bangles = { color: it.color }; return; }
       if (/watch/.test(an)) { adorn.watch = it.color || 'brown'; return; }
@@ -1016,6 +1107,8 @@
       else if (/scarf|muffler/.test(an)) { spec.extras.push('scarf'); spec.scarfColor = c; }
       else if (/sunglass/.test(an)) spec.extras.push('sunglasses');
     });
+    // Long trousers in cool weather: socks, not bare ankles
+    if (!spec.hose && day.profile && day.profile.maxC <= 22 && day.bottom && !['shorts', 'skirt'].includes(spec.botSlot) && ['loafers', 'sneakers', 'boots'].includes(spec.shoeSlot)) spec.hose = spec.shoeSlot === 'sneakers' ? 'cream' : (/brown|tan|beige/.test(String(spec.shoeColor)) ? 'brown' : 'black');
     const tip = day.jewellery; // the pieces named in the text are worn too, so you can see them
     if (tip && tip.metal) {
       const adorn = spec.adorn = spec.adorn || {};
@@ -1037,6 +1130,8 @@
     bangles: '<ellipse cx="64" cy="44" rx="42" ry="18"/><ellipse cx="64" cy="62" rx="42" ry="18"/><ellipse cx="64" cy="80" rx="42" ry="18"/>',
     watch: '<rect x="50" y="8" width="28" height="112" rx="8" fill="C" stroke="none"/><circle cx="64" cy="64" r="27" fill="#FBF8F2"/><path d="M64 48v16l11 7" stroke-width="3"/>',
     gloves: '<path d="M30 112V58c0-6 8-6 8 0V30c0-7 9-7 9 0v22-30c0-7 9-7 9 0v30-26c0-7 9-7 9 0v34l6-9c5-6 11-2 8 4L66 92v20z" fill="C"/>',
+    tights: '<path d="M40 10h48v12l-4 84c0 6 12 6 12 12H70l-3-76h-6l-3 76H32c0-6 12-6 12-12l-4-84z" fill="C"/>',
+    beret: '<path d="M18 74C8 52 34 32 66 32s52 16 46 36c-2 8-8 12-14 14-20-10-44-10-64-2-8 0-13-2-16-6z" fill="C"/><path d="M62 32l1-10"/>',
     belt: '<rect x="8" y="52" width="112" height="22" rx="5" fill="C" stroke="none"/><rect x="46" y="44" width="34" height="38" rx="5" fill="none"/>'
   };
   const pieceCache = new Map();
@@ -1047,7 +1142,7 @@
   }
   async function drawPiece(item, role, state) {
     const M = META[role], sub = item.subCategory || '', all = `${item.name || ''} ${sub}`.toLowerCase();
-    const small = /necklace|chain|pendant/.test(all) ? 'necklace' : /bracelet/.test(all) ? 'bracelet' : /bangle/.test(all) ? 'bangles' : /drop earring|stud|hoop/.test(all) ? 'drops' : /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
+    const small = /tights/.test(all) ? 'tights' : /beret/.test(all) ? 'beret' : /necklace|chain|pendant/.test(all) ? 'necklace' : /bracelet/.test(all) ? 'bracelet' : /bangle/.test(all) ? 'bangles' : /drop earring|stud|hoop/.test(all) ? 'drops' : /jhumk|earring|jewel|bangle|necklace/.test(all) ? 'jewellery' : (/watch/.test(all) ? 'watch' : (/glove/.test(all) ? 'gloves' : (/belt/.test(all) ? 'belt' : '')));
     if (small) {
       let c = rgbFor(item.color) || [150, 120, 80];
       if (Math.min(...c) > 165) c = c.map(v => v * 0.68 | 0); // pale metals need a darker line to show on the light card
@@ -1065,6 +1160,7 @@
       else await add('fit', s.fullSlot, rgbFor(s.fullColor));
     } else if (kind === 'top') await add('fit', s.offShoulder && M['fit/offshoulder'] ? 'offshoulder' : loose(s.topSlot || 'tee', s.topLoose), rgbFor(s.topColor || s.teeColor));
     else if (kind === 'bottom') { const slug = loose(s.botSlot || 'shorts', s.botLoose); await add('fit', slug, slug === 'trousers_loose' && s.botColor === 'denim' ? null : rgbFor(s.botColor || s.shortsColor)); } // same blue as on the model
+    else if (s.shawlColor) { await add('fit', 'lehenga_drape', rgbFor(s.shawlColor)); if (out[0]) out.push(mirrored(out[0], CX)); }
     else if (kind === 'outer') await add('fit', s.outerSlot, rgbFor(s.outerColor));
     else if (kind === 'shoes') { if (['sandals', 'heels'].includes(s.shoeSlot)) { await add('fit', `${s.shoeSlot}_feet`, null); if (out[0]) out[0] = toneSkin(out[0], role, state || {}, false); } await add('fit', s.shoeSlot, s.shoeSlot === 'sneakers' && s.shoeColor === 'white' ? null : rgbFor(s.shoeColor)); }
     else {

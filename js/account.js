@@ -1,18 +1,18 @@
 /* ==========================================================================
-   Trip history, and an optional account that carries it to any phone.
+   Trip history, and an account (username, email, password) that carries trips
+   and groups to any phone.
    Without an account everything stays on this device. Photos never leave it.
    The key below is meant to be public: the database only lets each person
    read and change their own trips.
    ========================================================================== */
 (function () {
-  let ON = false; // the sign-in part shows only when the server is awake and takes new accounts
   const URL_ = 'https://qqdecwtpazrzetxefidt.supabase.co', KEY = 'sb_publishable_kaDfrg96hyANytjCtPnwjg_cZoPbduv';
   const SESSION = 'ftai_account_v1', GONE = 'ftai_trips_gone_v1';
   const $ = (id) => document.getElementById(id);
   const read = (k, or) => { try { return JSON.parse(localStorage.getItem(k)) || or; } catch (e) { return or; } };
   const write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private window */ } };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  let me = read(SESSION, null), renewing = null, syncing = null, making = false;
+  let me = read(SESSION, null), renewing = null, syncing = null, making = false, after = null;
 
   /* ---------- Talking to the server ---------- */
   async function call(path, { method = 'GET', body, token, prefer } = {}) {
@@ -30,10 +30,11 @@
     } finally { clearTimeout(timer); }
   }
   function remember(d) {
-    me = { access: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, email: d.user.email };
+    me = { access: d.access_token, refresh: d.refresh_token, until: Date.now() + (d.expires_in || 3600) * 1000, id: d.user.id, email: d.user.email, name: String((d.user.user_metadata && d.user.user_metadata.username) || d.user.email.split('@')[0]).slice(0, 24) };
     write(SESSION, me);
   }
-  function forget() { me = null; write(SESSION, null); write(GONE, null); lookForServer(); }
+  const tell = () => window.dispatchEvent(new Event('ftai:account'));
+  function forget() { me = null; write(SESSION, null); write(GONE, null); tell(); }
   async function token() {
     if (!me) throw Object.assign(new Error('signed out'), { status: 401 });
     if (me.until - Date.now() > 60000) return me.access;
@@ -85,51 +86,76 @@
     box.innerHTML = trips.length ? part('Coming up', trips.filter(t => t.to >= today)) + part('Past trips', trips.filter(t => t.to < today))
       : '<p class="history-empty">No trips yet. A trip is saved here when its outfits are ready.</p>';
     $('history-clear').hidden = !trips.length;
-    $('account-out').hidden = !ON || Boolean(me);
+    $('history-sign').hidden = Boolean(me);
+    $('history-note').textContent = me ? 'Saved in your account. Sign in on any phone or laptop to see it.' : 'Saved only in this browser, on this device.';
+    paintAccount();
+  }
+  function paintAccount() {
+    document.querySelectorAll('.nav-sign, .drawer-link.open-account').forEach(b => { b.textContent = me ? me.name : 'Sign in'; b.setAttribute('aria-label', me ? `Your account: ${me.name}` : 'Sign in'); });
+    $('plan-save-btn').hidden = Boolean(me); // once signed in, trips save themselves
+    $('account-out').hidden = Boolean(me);
     $('account-in').hidden = !me;
+    $('account-name-row').hidden = !making;
+    $('account-title').textContent = me ? me.name : (making ? 'Make an account' : 'Sign in');
+    $('account-why').textContent = me ? '' : (making ? 'It is free. Your trips and groups are saved in it. Your photos stay on this device.' : 'Welcome back. Your trips and groups are waiting.');
+    $('account-go').textContent = making ? 'Make my account' : 'Sign in';
+    $('account-switch').textContent = making ? 'I already have an account' : 'Make a new account';
+    $('account-pass').autocomplete = making ? 'new-password' : 'current-password';
+    $('account-pass').placeholder = making ? 'At least 8 letters' : '';
     if (me) $('account-email').textContent = me.email;
-    $('history-note').textContent = me ? 'Saved in your account. Sign in on any phone or laptop to see it.' : 'Saved in this browser on this device.';
   }
-  let asked = false;
-  async function lookForServer() {
-    if (ON || asked) return;
-    asked = true;
-    try { const s = await call('/auth/v1/settings'); ON = Boolean(s && s.external && s.external.email && s.mailer_autoconfirm && !s.disable_signup); } catch (e) { asked = false; }
-    paint();
+  let back = null;
+  const show = (id, first) => { back = document.activeElement; $(id).style.display = 'flex'; $(first).focus({ preventScroll: true }); };
+  const hide = (id) => { $(id).style.display = 'none'; if (back && back.offsetParent) back.focus({ preventScroll: true }); };
+  function open() { paint(); show('history-modal', 'history-close'); if (me) sync().catch(() => {}); }
+  function close() { hide('history-modal'); }
+  // The sign in window. `next` runs once the person is in, for example to join the group they asked for
+  function openAccount(fresh, next, why) {
+    if ($('history-modal').style.display !== 'none') close();
+    after = next || null; making = Boolean(fresh); note(''); paintAccount();
+    if (why && !me) $('account-why').textContent = why;
+    show('account-modal', me ? 'account-close' : (making ? 'account-name' : 'account-mail'));
   }
-  function open() { paint(); lookForServer(); $('history-modal').style.display = 'flex'; $('history-close').focus({ preventScroll: true }); if (me) sync().catch(e => note(say(e))); }
-  function close() { $('history-modal').style.display = 'none'; note(''); }
+  function closeAccount() { after = null; $('account-pass').value = ''; reveal(false); note(''); hide('account-modal'); }
   const note = (text) => { $('account-msg').textContent = text || ''; };
+  function reveal(on) { $('account-pass').type = on ? 'text' : 'password'; $('account-show').textContent = on ? 'Hide' : 'Show'; $('account-show').setAttribute('aria-pressed', String(on)); }
   async function submit() {
-    const email = $('account-mail').value.trim(), pass = $('account-pass').value, go = $('account-go');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { note('Please type your full email address.'); return; }
-    if (pass.length < 8) { note('The password needs at least 8 letters or numbers.'); return; }
+    const email = $('account-mail').value.trim(), pass = $('account-pass').value, go = $('account-go'), name = $('account-name').value.replace(/\s+/g, ' ').trim();
+    if (making && name.length < 2) { note('Please choose a username with at least 2 letters.'); $('account-name').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { note('Please type your full email address.'); $('account-mail').focus(); return; }
+    if (pass.length < 8) { note('The password needs at least 8 letters or numbers.'); $('account-pass').focus(); return; }
     go.disabled = true; note(making ? 'Making your account' : 'Signing in');
     try {
-      const d = await call(making ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: pass } });
+      const d = await call(making ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password', { method: 'POST', body: making ? { email, password: pass, data: { username: name } } : { email, password: pass } });
       if (!d.access_token) { note('Please open the link in the email we sent you, then sign in.'); return; }
-      remember(d); $('account-pass').value = ''; note(''); paint();
-      await sync();
+      const next = after;
+      remember(d); closeAccount(); making = false; paint(); tell();
+      if (next) next();
+      await sync().catch(() => {});
     } catch (e) { note(say(e)); } finally { go.disabled = false; }
   }
   async function signOut() {
     note('Signing out');
     try { await sync(); } catch (e) { if (!window.confirm('We could not save your newest changes to your account. Sign out anyway?')) { note(''); return; } }
     if (me) call('/auth/v1/logout?scope=local', { method: 'POST', token: me.access }).catch(() => {});
-    forget(); H().replace([]); note('You are signed out. Your trips are safe in your account.'); paint();
+    forget(); H().replace([]); paint(); note('You are signed out. Your trips and groups are safe in your account.');
   }
   async function removeAccount() {
-    if (!window.confirm('Delete your account and every trip in it? This cannot be undone.')) return;
-    try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', token: await token(), body: {} }); forget(); H().replace([]); note('Your account and trips are deleted.'); paint(); } catch (e) { note(say(e)); }
+    if (!window.confirm('Delete your account, every trip in it, and your messages in groups? This cannot be undone.')) return;
+    try { await call('/rest/v1/rpc/delete_my_account', { method: 'POST', token: await token(), body: {} }); forget(); H().replace([]); paint(); note('Your account and trips are deleted.'); } catch (e) { note(say(e)); }
   }
-  function mode(m) { making = m; $('account-go').textContent = m ? 'Make my account' : 'Sign in'; $('account-switch').textContent = m ? 'I already have an account' : 'Make a new account'; $('account-pass').autocomplete = m ? 'new-password' : 'current-password'; note(''); }
+  function mode(m) { making = m; note(''); paintAccount(); $(m ? 'account-name' : 'account-mail').focus({ preventScroll: true }); }
 
   document.addEventListener('DOMContentLoaded', () => {
     if (!$('history-modal')) return;
     document.querySelectorAll('.open-history').forEach(b => b.addEventListener('click', open));
     $('history-close').addEventListener('click', close);
     $('history-modal').addEventListener('click', (e) => { if (e.target === $('history-modal')) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('history-modal').style.display !== 'none') close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('history-modal').style.display !== 'none') close(); if (e.key === 'Escape' && $('account-modal').style.display !== 'none') closeAccount(); });
+    document.querySelectorAll('.open-account').forEach(b => b.addEventListener('click', () => openAccount(b.dataset.new === '1')));
+    $('account-close').addEventListener('click', closeAccount);
+    $('account-modal').addEventListener('click', (e) => { if (e.target === $('account-modal')) closeAccount(); });
+    $('account-show').addEventListener('click', () => reveal($('account-pass').type === 'password'));
     $('history-list').addEventListener('click', (e) => {
       const go = e.target.closest('[data-open]'), x = e.target.closest('[data-remove]');
       if (go) { close(); H().open(go.dataset.open); }
@@ -143,5 +169,5 @@
     paint();
     if (me) sync().catch(() => {});
   });
-  window.Account = { forget: () => { forget(); paint(); } };
+  window.Account = { forget: () => { forget(); paint(); }, user: () => me && { id: me.id, name: me.name }, token, open: openAccount };
 })();

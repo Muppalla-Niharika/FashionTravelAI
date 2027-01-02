@@ -8,7 +8,7 @@ A travel outfit planner. You enter a place, your dates and your plans. It checks
 
 Made by **Muppalla Niharika**, starting from a 2026 hackathon idea, with help from AI coding assistants (Antigravity and Claude). I chose the features, tested the site and decided what to change.
 
-> **Status:** working student project, still being improved. It works without an account. An optional account (Supabase) keeps the trip history on every device.
+> **Status:** working student project, still being improved. It works without an account. An account (username, email, password, kept in Supabase) saves trips and groups on every device.
 
 ## What it does
 
@@ -26,7 +26,7 @@ Then it shows:
 - what you still need to buy or borrow, with approximate prices in India and what your budget can cover
 - the whole plan as a PDF
 - a history of your trips, which you can open again or delete
-- a trip group: make a code for 2 to 20 people, and chat about where to go (no account needed)
+- trip groups: sign in, make a code for 2 to 20 people, and chat about where to go (up to 15 groups each)
 
 ## Privacy
 

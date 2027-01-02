@@ -236,7 +236,7 @@
     const key = `${role}|${PlannerState.face}`;
     if (row.dataset.key === key) return;
     row.dataset.key = key;
-    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=87" alt="" loading="lazy" draggable="false"><span>${f.label}</span></button>`).join('');
+    row.innerHTML = FACES.map(f => `<button type="button" class="face-btn${f.id === PlannerState.face ? ' selected' : ''}" data-face="${f.id}" role="radio" aria-checked="${f.id === PlannerState.face}"><img src="assets/models/${role}/faces/${f.id}.webp?v=88" alt="" loading="lazy" draggable="false"><span>${f.label}</span></button>`).join('');
   }
 
   function applySavedState(saved) {
@@ -1402,7 +1402,6 @@
         if (!window.confirm('Delete everything you saved here: your model, your clothes and your trips?')) return;
         if (window.StorageService) await window.StorageService.clearAll();
         if (window.Account) window.Account.forget();
-        if (window.TripGroup) window.TripGroup.forget();
         writeTrips([]);
         resetPlannerStateToFresh();
         updateSavedTripBanner();
@@ -3276,7 +3275,7 @@
     const look = selectedDay.looks[activeLookIndex] || selectedDay.looks[activeLookIndex = 0];
     const pieces = lookPieces(look);
     const dateLabel = selectedDay.forecast ? `${selectedDay.forecast.dayName}, ${selectedDay.forecast.monthDay}` : '';
-    const coat = look.outerwear || look.layer, coatWord = look.outerwear ? (/coat/i.test(look.outerwear.name) ? 'coat' : 'jacket') : (coat ? { open_shirt: 'open shirt', cardigan: 'cardigan', blazer: 'blazer' }[coat.kind] || 'jacket' : '');
+    const coat = look.outerwear || look.layer, coatWord = look.outerwear ? (/coat/i.test(look.outerwear.name) ? 'coat' : 'jacket') : (coat ? { open_shirt: 'open shirt', cardigan: 'cardigan', blazer: 'blazer', shawl: 'shawl' }[coat.kind] || 'jacket' : '');
     const otherDays = activeTripPlan.days.filter(d => d.dayNumber !== selectedDay.dayNumber);
     const flat = allLooks(), here = flat.indexOf(look);
 
